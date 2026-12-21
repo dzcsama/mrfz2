@@ -208,7 +208,7 @@ function saySkill(i,preview=false){
  if(!preview&&i!==3&&(time<nextLine||speaking))return
  if(speaking)speaking.stop()
  const s=audio.createBufferSource(),g=audio.createGain()
- s.buffer=(!sheep&&importedLines[i])||samples[(sheep?'ram':'line')+i]
+ s.buffer=(!saria&&!sheep&&importedLines[i])||samples[(saria?'guard':sheep?'ram':'line')+i]
  speechGain=g;g.gain.value=.0074*voicePct
  s.connect(g).connect(master)
  voices.add(s)
@@ -253,7 +253,7 @@ function lineControls(i,x,y,w){
  txt(voicePct+'%',left+74,y+20,16,white,'center')
  control(left+106,'+',40,()=>voiceVolume(10))
  if(i<0||i>2)return
- if(sheep){txt('普通话 · 降温',right-6,y-25,15,white,'right');control(right-98,"试听" ,98,()=>{silence();saySkill(i,true)});return}
+ if(saria||sheep){txt(saria?'塞雷娅 · 普通话':'普通话 · 降温',right-6,y-25,15,white,'right');control(right-98,"试听" ,98,()=>{silence();saySkill(i,true)});return}
 
  y-=46
  if(importedLines[i])control(right-242,'还原',64,()=>clearLine(i))

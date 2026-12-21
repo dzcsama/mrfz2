@@ -1,7 +1,7 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>黑流树海 · 重岳与艾雅法拉 | v0.10.1</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>黑流树海 · 塞雷娅 · 三干员试玩 | v0.11.7</title>
 <style>*{margin:0;touch-action:none}body{background:#181916;overflow:hidden}canvas{display:block;cursor:crosshair}</style><canvas></canvas>
 <script>
-const c=document.querySelector('canvas'),screen=c.getContext('2d'),layer=document.createElement('canvas');let g=screen;const I=['@0','@1','@2','@3','@4','@5','@6','@7'].map(src=>Object.assign(new Image,{src})),pi=Math.PI,T=2*pi,R=Math.random,ink='#21201b',red='#ae3623',gold='#f8c663',paper='#f5edd8',white='#fffbea'
+const c=document.querySelector('canvas'),screen=c.getContext('2d'),layer=document.createElement('canvas');let g=screen;const I=['@0','@1','@2','@3','@4','@5','@6','@7','@8'].map(src=>Object.assign(new Image,{src})),pi=Math.PI,T=2*pi,R=Math.random,ink='#21201b',red='#ae3623',gold='#f8c663',paper='#f5edd8',white='#fffbea'
 let W,H,S,bg,mode='home',buttons=[],keys={},joy,audio,muted=false
 function box(x,y,w,h,f){g.fillStyle=f;g.fillRect(x,y,w,h)}
 function txt(s,x,y,n,f=ink,a='left',ser=false){g.fillStyle=f;g.font=(ser?'bold '+n+'px "Noto Serif CJK SC",serif':'600 '+n+'px Arial,"Noto Sans CJK SC",sans-serif');g.textAlign=a;g.textBaseline='middle';g.fillText(s,x,y)}
@@ -14,23 +14,24 @@ layer.width=Math.ceil(W/2);layer.height=Math.ceil(H/2);screen.imageSmoothingEnab
 onresize=resize;resize()
 function btn(x,y,w,h,fn){buttons.push({x,y,w,h,fn})}
 @caster
+@saria
 @audio
-let names=['冲盈','拂尘','我无']
+let names=guardNames
 function sprite(row,frame,x,y,size,dir=1){
 g.save();g.translate(Math.round(x),Math.round(y));g.scale(dir,1);g.drawImage(I[0],96*(frame%8),96*row,96,96,-size/2,-size*92/96,size,size);g.restore()}
-function icon(x,y,i){
-box(x-26,y-26,52,52,(sheep?['#732f30','#882926','#4b1f3c']:['#623528','#174844','#782932'])[i])
-for(let k=-7;k<=7;k++)for(let j=-7;j<=7;j++){
-let r=Math.hypot(k,j),a=Math.atan2(j,k)
-let on=sheep?[Math.abs(r-4)<1||Math.abs(r-6)<.7,(Math.abs(k+2)+Math.abs(j)*1.5<6||r<4||Math.abs(j-3)<1&&k<3&&k>-4)&&!(k>0&&Math.abs(j)<1.3),k>Math.abs(j)*.9-2&&k<6||Math.abs(j)<1&&k<0||Math.abs(k+5)<1&&Math.abs(j)===4][i]:[Math.abs(j+k*.6)%4<1.7&&r<7&&k<6-Math.abs(j)/3,Math.abs(r-4-Math.sin(3*a+1.2*r)*2)<1.5,Math.abs(k)+Math.abs(j)*.48<2||Math.abs(j+1)<1&&r<6||Math.abs(r-6)<.6][i]
-if(on)box(x+k*3-1,y+j*3-1,3,3,r<4?white:sheep?'#ff9754':i===1?'#85f3d4':gold)}
-box(x-26,y+24,52,2,gold)}
+function icon(x,y,i,size=57){
+ const row=saria?2:sheep?1:0
+ g.save()
+ g.imageSmoothingEnabled=false
+ g.drawImage(I[8],19*i,19*row,19,19,Math.round(x-size/2),Math.round(y-size/2),size,size)
+ g.restore()
+}
 function home(t){
 g.imageSmoothingEnabled=false
 let narrow=W/H<1.22,h=narrow?W*.65:H,w=narrow?W*1.16:Math.max(W,H*1.6),u=W-w
 box(0,0,W,H,'#101820');g.drawImage(I[4],u,0,w,h)
 let px=u+w*.73,py=h*.74
-oval(px,py,h*.097,8,'#100e18');if(sheep)ram(4,t*9,px,py,h*.45,-1);else sprite(0,Math.floor(t*7),px,py,Math.round(h*.51),-1)
+oval(px,py,h*.097,8,'#100e18');if(saria)guardian(px,py,h*.38,-1,t);else if(sheep)ram(4,t*9,px,py,h*.45,-1);else sprite(0,Math.floor(t*7),px,py,Math.round(h*.51),-1)
 for(let n=0;n<52;n++){let x=(n*137+t*15)%W,y=h-(n*33+t*13)%h;box(x,y,5,3,n%3?gold:'#ff7037')}
 let a=narrow?g.createLinearGradient(0,h*.57,0,h):g.createLinearGradient(0,0,W*.61,0)
 a.addColorStop(0,narrow?'#10182000':'#0b1620');a.addColorStop(.54,narrow?'#10182089':'#101820ec');a.addColorStop(1,narrow?'#101820':'#10182000');box(0,0,W,H,a)
@@ -39,16 +40,16 @@ g.save();g.translate(x,y)
 let sc=narrow?Math.min(1,(H-h*.8)/550):Math.min(1,W/1080)
 if(narrow){y=h*.8+(H-h*.8-540*sc)/2;x=(W-480*sc)/2;g.restore();g.save();g.translate(x,y)}
 g.scale(sc,sc)
-txt('◆   IS   /   06      ·      生存作战      V 0.10.1',0,10,17,gold)
+txt('◆   IS   /   06      ·      生存作战      V 0.11.7',0,10,17,gold)
 txt('黑流树海',0,106,102,'#8d3f31','left',true);txt('黑流树海',0,100,102,white,'left',true)
-box(0,178,470,2,'#a98254');txt(sheep?'艾雅法拉':'重岳',0,217,36,white,'left',true);txt('★★★★★★',sheep?169:95,218,19,gold);txt(sheep?'术师   /   中坚术师':'近卫   /   斗士',466,218,18,white,'right')
+box(0,178,470,2,'#a98254');txt(saria?'塞雷娅':sheep?'艾雅法拉':'重岳',0,217,36,white,'left',true);txt('★★★★★★',saria?130:sheep?169:95,218,19,gold);txt(saria?'重装   /   守护者':sheep?'术师   /   中坚术师':'近卫   /   斗士',466,218,18,white,'right')
 names.forEach((n,i)=>{icon(26+i*161,292,i);skillText(i,66+i*161,282)})
 txt('撑过 60 秒围攻，击败领袖「卡德霍，黑流之源」。',0,363,19,white)
 box(0,411,468,73,'#97492c');box(0,405,468,73,gold);box(4,407,460,3,'#ffefaa')
 txt('开始作战',28,442,29,ink,'left',true);txt('DEPLOY   ▶',437,442,18,ink,'right')
-txt('WASD / 方向键 / 拖动移动     ·     自动出拳与施技',0,520,18,'#c5c8c1')
+txt(saria?'WASD / 拖动移动   ·   E 或点击释放钙质化':'WASD / 方向键 / 拖动移动     ·     自动出拳与施技',0,520,18,'#c5c8c1')
 g.restore();btn(x,y+405*sc,468*sc,79*sc,start)
-box(18,18,226,48,'#10202aef');box(18,18,4,48,gold);txt(sheep?'⇄   切换至重岳':'⇄   切换至艾雅法拉',131,42,18,gold,'center');btn(18,18,226,48,selectOp)
+box(18,18,226,48,'#10202aef');box(18,18,4,48,gold);txt(saria?'⇄   切换至重岳':sheep?'⇄   切换至塞雷娅':'⇄   切换至艾雅法拉',131,42,18,gold,'center');btn(18,18,226,48,selectOp)
 box(W-160,20,140,48,'#101820ec');txt('敌方图鉴  ›',W-90,44,18,gold,'center');btn(W-160,20,140,48,()=>mode='guide')
 box(W-160,128,140,48,'#251c1aef');txt('首领演练  ›',W-90,152,18,gold,'center');btn(W-160,128,140,48,rehearsal)
 box(W-160,74,140,48,'#101820ec');txt('攻击动作  ›',W-90,98,18,gold,'center');btn(W-160,74,140,48,()=>{mode='studio';chooseMove(0)})}
@@ -56,7 +57,7 @@ box(W-160,74,140,48,'#101820ec');txt('攻击动作  ›',W-90,98,18,gold,'center
 let p,E,F,time,spawn,kills,level,boss,charge,uses,cd,inv,atk,speed,notice,until,shake
 function start(inRaid=false){raid=null;practice=false;silence();nextLine=0;lastPop=-Infinity;turn=0;regen=0;p={face:1,action:null,x:0,y:0,h:2635,max:2635};E=[];pool=[];owned=[];F=[];time=spawn=kills=level=uses=cd=inv=shake=0;charge=[0,9,0];boss=null;atk=speed=1;mode='run';joy=null;announce('第一波  ·  猎犬proto');sound('seal',.16,1.15)
 shots=[];flares=[];chant=volcano=nextBurn=0;resetFireMix()
-if(sheep){p.h=p.max=1743;charge=[7,2,10];atk=1.14}
+if(saria)guardStart();else if(sheep){p.h=p.max=1743;charge=[7,2,10];atk=1.14}
 if(inRaid!==true)saySkill(4)}
 function announce(s){notice=s;until=time+2.6}
 function dist(e){return Math.hypot(e.x-p.x,e.y-p.y)}
@@ -88,8 +89,8 @@ oval(cx,y+h-76,w*.28,6,'#0b161c');if(idx===2){let size=Math.min(w-20,(h-108)*1.5
 txt(m.name,cx,y+h-50,19,white,'center',true);txt(m.action,cx,y+h-23,15,'#90d4b5','center')})}
 function relic(i,x,y,w){g.drawImage(I[0],96*i,1344,96,96,x,y,w,w)}
 function fx(e,s,f=gold,r=0){if(typeof s==='number'){let prev=F.find(a=>a.target===e&&a.t===0);if(prev){prev.s+=s;prev.f=f;return}}F.push({x:e.x,y:e.y,s,f,r,t:0,target:typeof s==='number'?e:null})}
-function hit(e,k,skill){if(e.h<=0)return;let n=Math.round(650*k*atk*(e.mark>time?(sheep?1.25:1.65):1));e.h-=n;e.flash=time+.1;fx(e,n,skill?gold:white);if(e.h<=0){kills++;if(skill&&!sheep)charge=charge.map((v,i)=>Math.min([9,20,8][i],v+3))}}
-function hurt(n){if(inv>0)return;p.h-=n;inv=.48;shake=.17;fx(p,'−'+n,'#ff7256');sound('hurt',.28)}
+function hit(e,k,skill){if(e.h<=0)return;let n=Math.round(650*k*atk*(e.mark>time?(sheep?1.25:1.65):1));e.h-=n;e.flash=time+.1;fx(e,n,skill?gold:white);if(e.h<=0){kills++;if(skill&&!sheep&&!saria)charge=charge.map((v,i)=>Math.min([9,20,8][i],v+3))}}
+function hurt(n){if(inv>0)return;if(saria)n=Math.round(n*(1-.02*guard.stack));p.h-=n;inv=.48;shake=.17;fx(p,'−'+n,'#ff7256');sound('hurt',.28)}
 // Row, base duration and contact frames in the 16-frame action atlas.
 const motions=[
  {name:'普攻',desc:'每拳造成 100% 攻击力的伤害，各技能回复 1 点技力',extra:'每拳有 23% 概率标记目标 2.5 秒，重岳对其伤害提高 65%',duration:.32,beats:[4]},
@@ -154,9 +155,9 @@ function drawAttack(row,frame,face){
  g.restore()
 }
 function step(dt){
-if(!sheep&&Math.floor(time+dt)>Math.floor(time))charge=charge.map((v,i)=>Math.min([9,20,8][i],v+regen));time+=dt;spawn-=dt;inv-=dt;cd-=dt;shake-=dt
+if(!saria&&!sheep&&Math.floor(time+dt)>Math.floor(time))charge=charge.map((v,i)=>Math.min([9,20,8][i],v+regen));time+=dt;spawn-=dt;inv-=dt;cd-=dt;shake-=dt
 let x=+!!(keys.d||keys.arrowright)-!!(keys.a||keys.arrowleft),y=+!!(keys.s||keys.arrowdown)-!!(keys.w||keys.arrowup)
-if(joy){x=joy.dx;y=joy.dy/tilt}else y/=tilt;if(raid?.stun>time)x=y=0;p.dx=x;p.dy=y;p.walk=!!(x||y);if(Math.abs(x)>.24*Math.abs(y*tilt)&&!p.action)p.face=Math.sign(x);let h=Math.hypot(x,y)||1;p.x+=x/h*212*dt;p.y+=y/h*212*dt
+if(joy){x=joy.dx;y=joy.dy/tilt}else y/=tilt;if(raid?.stun>time)x=y=0;p.dx=x;p.dy=y;p.walk=!!(x||y);if(Math.abs(x)>.24*Math.abs(y*tilt)&&!p.action)p.face=Math.sign(x);let h=Math.hypot(x,y)||1;p.x+=x/h*(saria?201:212)*dt;p.y+=y/h*(saria?201:212)*dt
 if(sheep&&p.walk){
  // Keep footfalls continuous when a spell starts or the caster backpedals.
  const direction=x*p.face<0?-1:1
@@ -173,7 +174,7 @@ if(raid)raidStep(dt)
 for(let e of E){
 if(e.i===2)continue
 if(e.lift>time)continue
-let d=dist(e)||1,a=Math.atan2(p.y-e.y,p.x-e.x),v=foes[e.i].speed*dt
+let d=dist(e)||1,a=Math.atan2(p.y-e.y,p.x-e.x),v=foes[e.i].speed*dt*(saria&&inField(e)?.5:1)
 if(d>850&&e!==boss){e.x=p.x+415*Math.cos(a);e.y=p.y+415*Math.sin(a);continue}
 if(e.i===0&&d<137&&d>75)v*=1.72
 if(e.i===1&&e.h<e.max&&!e.jumped){e.jumped=true;e.x=p.x-92*Math.cos(a);e.y=p.y-92*Math.sin(a);continue}
@@ -182,11 +183,11 @@ if(e.i===5&&d>100)a+=.62*Math.sin(time*5+e.phase)
 if(e.i===4&&d<218&&d>68)v*=2.25
 if(d>e.r+23){e.x+=v*Math.cos(a);e.y+=v*Math.sin(a)}else hurt(foes[e.i].damage)}
 E.sort((a,b)=>dist(a)-dist(b));let e=E[0],awake=uses>=5
-if(sheep)flameStep(dt);else{
+if(saria)guardStep(dt,e);else if(sheep)flameStep(dt);else{
 advanceAttack()
 if(!(raid?.stun>time)&&!p.action&&cd<=0&&e&&dist(e)<(awake?232:174)+e.r)beginAttack(e)}
 E=E.filter(e=>e.h>0);F=F.filter(f=>(f.t+=dt)<.63)
-if(p.h<=0)mode='lose';else if(raid)raidStage();else if(time>=[15,32,49][level]){mode='pick';joy=null}
+if(p.h<=0)mode='lose';else if(raid)raidStage();else if(!saria&&time>=[15,32,49][level]){mode='pick';joy=null}
 if(mode==='win'||mode==='lose'){silence();if(voiceEnabled)saySkill(mode==='win'?5:6,true)}
 if(mode!=='run')sound(mode,mode==='pick'?.20:.24,1,.075)
 }
@@ -195,7 +196,7 @@ function oval(x,y,w,h,f){g.beginPath();g.ellipse(x,y,w,h,0,0,T);g.fillStyle=f;g.
 function glow(x,y,r,f){let a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,f);a.addColorStop(1,'transparent');box(x-r,y-r,2*r,2*r,a)}
 function poly(points,color,line='#141814',width=2){path(points,color);if(line)path([...points,points[0]],line,width)}
 const accents=['#ffcf62','#94ffe3','#ffad7b']
-function skillText(i,x,y,scale=1,tint=0){
+function skillText(i,x,y,scale=1,tint=0){if(saria){txt(guardNames[i],x,y+10,21,white);return}
  if(sheep)i+=5
  let w=i===4||i===5?84:42
  g.drawImage(I[0],i*96,1920+tint*24,w,22,Math.round(x),Math.round(y),w*scale,22*scale)}
@@ -204,7 +205,7 @@ const digits=[
 function numberArt(s,x,y,z,color){
  let cells=[]
  for(let c of String(s)){
- let rows=digits[c==='−'?10:c==='/'?11:+c]
+ let rows=c==='+'?[0,4,4,31,4,4,0]:digits[c==='−'?10:c==='/'?11:+c]
  rows.forEach((bits,j)=>{for(let i=0;i<5;i++)if(bits&(16>>i))cells.push([x+i*z,y+j*z,j])})
  x+=6*z}
  for(let [a,b] of cells)box(a-1,b-1,z+2,z+3,'#0b101b')
@@ -449,7 +450,7 @@ let j=shake>0?shake*14:0
 const cameraX=W/2-p.x+Math.sin(time*135)*j,cameraY=H/2+25-p.y*tilt+Math.cos(time*145)*j
 g.translate(cameraX,cameraY)
 let props=terrain();box(p.x-W/2-30,p.y*tilt-H/2-65,W+60,H+130,"#04131e33");g.save();g.scale(1,tilt)
-let r=sheep?(volcano>time?510:356):uses>=5?232:174
+if(saria)guardFloor();let r=saria?110:sheep?(volcano>time?510:356):uses>=5?232:174
 glow(p.x,p.y,r,'#ffc14d25');dot(p.x,p.y,r,'#ffdf834f',1)
 for(let n=0;n<8;n++)dot(p.x,p.y,r,gold,2,n*pi/4+time*.35,n*pi/4+.08+time*.35)
 if(raid)raidFloor()
@@ -479,21 +480,28 @@ if(raid?.cast){
  g.restore()
 }
 // Keep the pixel scenery on the small layer, then draw spells at display resolution.
-if(sheep){
+if(sheep||saria){
  g.restore()
  g=screen;g.drawImage(layer,0,0,layer.width*2,layer.height*2)
  g.save();g.translate(cameraX,cameraY)
- fireArt()
+ if(sheep)fireArt()
 }
 if(raid)raidBurst()
 for(let f of F)effect(f)
 g.save();g.translate(p.x,p.y*tilt)
 if(inv>0)glow(0,-40,96,'#ff4525c0')
-fighter();g.restore()
+if(saria){
+ const phases=guard.heal.map((v,i)=>(time-v)/(i?1.9:.78))
+ repairHelix(time-guard.heal[1],false)
+ const swing=guard.strike,cast=Math.max(0,...phases.map(u=>u<1?Math.sin(u*pi):0))
+ if(swing)shieldSwing(swing.j,18*(time-swing.start)/swing.duration,108,swing.face,time,cast,swing.connected,guard.gait)
+ else guardian(0,0,108,p.face,time,guard.gait,cast)
+ medicalFx(0,phases[0]);repairHelix(time-guard.heal[1],true)
+}else fighter();g.restore()
 g.restore()
 let shade=g.createRadialGradient(W/2,H/2,130,W/2,H/2,Math.max(W,H)*.58);shade.addColorStop(0,'transparent');shade.addColorStop(1,'#031213ab');box(0,0,W,H,shade)
 for(let n=0;n<62;n++){let x=(n*277+Math.sin(time+n)*17+W)%W,y=H-(n*167+time*17)%H;box(x,y,3,3,n%3?'#fdeb8e9f':'#acffbd8f')}
-if(!sheep){g=screen;g.drawImage(layer,0,0,layer.width*2,layer.height*2)}
+if(!sheep&&!saria){g=screen;g.drawImage(layer,0,0,layer.width*2,layer.height*2)}
 combatText()
 const mint='#99e3c4',dark='#09151dec',small=W<850
 function pane(x,y,w,h,accent){
@@ -518,16 +526,16 @@ if(time<until&&!boss){
  g.restore()}
 let y0=H-104
 pane(16,y0,small?220:325,86,mint)
-if(sheep)g.drawImage(I[7],14,388,60,51,20,y0+9,82,67);else g.drawImage(I[0],26,25,44,43,22,y0+2,79,77)
+if(saria)guardian(55,y0+80,74,1,time);else if(sheep)g.drawImage(I[7],14,388,60,51,20,y0+9,82,67);else g.drawImage(I[0],26,25,44,43,22,y0+2,79,77)
 let hpw=small?111:214
-txt(sheep?'艾雅法拉':'重岳',104,y0+23,22,white,'left',true)
-if(sheep){if(!small)txt(volcano>time?"火山":chant>time?"咏唱":"术师",308,y0+23,16,gold,"right")}else if(uses>=5){box(161,y0+11,53,23,'#843b19');txt('觉醒',187,y0+23,16,'#ffeda1','center')}
+txt(saria?'塞雷娅':sheep?'艾雅法拉':'重岳',104,y0+23,22,white,'left',true)
+if(saria){txt("护服 "+guard.stack,small?229:308,y0+23,14,ice,"right")}else if(sheep){if(!small)txt(volcano>time?"火山":chant>time?"咏唱":"术师",308,y0+23,16,gold,"right")}else if(uses>=5){box(161,y0+11,53,23,'#843b19');txt('觉醒',187,y0+23,16,'#ffeda1','center')}
 else if(!small)txt('近卫   /   斗士',316,y0+24,14,gold,'right')
 txt(Math.max(0,p.h)+' / '+p.max,104,y0+48,16,white)
 box(104,y0+63,hpw,9,'#364442');box(104,y0+63,hpw*Math.max(0,p.h)/p.max,9,p.h<p.max*.3?'#ff7857':mint)
 for(let j=1;j<10;j++)box(104+j*hpw/10,y0+63,2,9,dark)
-if(sheep)casterHUD(y0,small,pane);else names.forEach((s,i)=>{let w=small?120:156,x=W-12-(3-i)*(w+6),f=[gold,mint,'#f29a74'][i]
-pane(x,y0,w,86,f);if(small){g.save();g.translate(x+27,y0+36);g.scale(.78,.78);icon(0,0,i);g.restore()}else icon(x+35,y0+36,i)
+if(saria)guardHUD(y0,small,pane);else if(sheep)casterHUD(y0,small,pane);else names.forEach((s,i)=>{let w=small?120:156,x=W-12-(3-i)*(w+6),f=[gold,mint,'#f29a74'][i]
+pane(x,y0,w,86,f);if(small){icon(x+27,y0+36,i,38)}else icon(x+35,y0+36,i)
 skillText(i,x+68,y0+14,1,i+1);if(i===2&&uses>=5)skillText(3,x+68,y0+40);else numberArt(i===2?uses+'/5':charge[i]+'/'+[9,20][i],x+(small&&i===1?55:68),y0+43,2,f)
 box(x+9,y0+70,w-23,5,'#455151');box(x+9,y0+70,(w-23)*charge[i]/[9,20,8][i],5,f);if(i===1)box(x+8+(w-23)/2,y0+70,3,5,dark)})
 if(joy){dot(joy.x,joy.y,50,'#ffffff50',2);let n=Math.max(1,Math.hypot(joy.dx,joy.dy)/50);dot(joy.x+joy.dx/n,joy.y+joy.dy/n,16,white)}
@@ -535,13 +543,13 @@ owned.forEach((i,j)=>{box(16+42*j,H-149,39,39,dark);relic(i,16+42*j,H-149,39)})
 if(mode==='run')return
 buttons=[];box(0,0,W,H,'#080b09ca');let x=W/2-268,y=H/2-205;box(x-2,y-2,540,414,gold);box(x,y,536,410,'#12202c');box(x,y,536,6,gold)
 txt(({pick:'选择收藏品',pause:'作战暂停',win:'作战成功',lose:raid?.expired?'湮灭 · 作战失败':'作战失败'})[mode],W/2,y+65,40,white,'center',true)
-txt(mode==='pick'?'收藏品  /  '+(level+1)+'  ·  本局生效':'生存 '+Math.floor(time)+' 秒     /     击破 '+kills+(sheep?'     /     咏唱 '+uses+' 次':'     /     我无 '+uses+' 次'),W/2,y+119,18,gold,'center')
+txt(mode==='pick'?'收藏品  /  '+(level+1)+'  ·  本局生效':'生存 '+Math.floor(time)+' 秒     /     击破 '+kills+(saria?'     /     钙质化 '+uses+' 次':sheep?'     /     咏唱 '+uses+' 次':'     /     我无 '+uses+' 次'),W/2,y+119,18,gold,'center')
 function row(j,s,fn){let b=y+158+j*77;box(x+32,b,472,62,'#253741');box(x+32,b,4,62,gold);if(mode==='pick'){let [name,desc]=s.split(/　+/);relic(j,x+37,b+1,60);txt(name,x+108,b+18,19,white,'left',true);txt(desc,x+108,b+44,16,mint)}else txt(s,x+52,b+31,20,white);txt('›',x+469,b+30,30,gold);btn(x+32,b,472,62,fn)}
 if(mode==='pick')['热水壶　　　生命上限 +600，回复 1200','疗养体验卡　攻击速度 +40%','香草沙士汽水　每秒补充 1 点技力'].forEach((s,j)=>row(j,s,()=>{if(!j){p.max+=600;p.h=Math.min(p.max,p.h+1200)}else if(j===1)speed+=.4;else regen++;sound('take',.17);owned.push(j);level++;mode='run'}))
 else{volumePanel(W/2,y+347);row(0,mode==='pause'?'继续作战':'再次作战',mode==='pause'?pause:practice?rehearsal:start);row(1,'返回首页',()=>mode='home')}}
 let turn=0,regen=0
 function pause(){joy=null;if(mode==='run'){silence();mode='pause'}else if(mode==='pause')mode='run'}
-onkeydown=e=>{unlockAudio();if(['-','_'].includes(e.key))adjustVolume(-10);if(['+','='].includes(e.key))adjustVolume(10);if(!e.repeat&&e.key.toLowerCase()==="m")toggleSound();keys[e.key.toLowerCase()]=1;if(!e.repeat){if(['Escape',' '].includes(e.key))pause();if(e.key==='Enter'&&mode==='home')start()}}
+onkeydown=e=>{unlockAudio();if(!e.repeat&&e.key.toLowerCase()==='e')calcify();if(['-','_'].includes(e.key))adjustVolume(-10);if(['+','='].includes(e.key))adjustVolume(10);if(!e.repeat&&e.key.toLowerCase()==="m")toggleSound();keys[e.key.toLowerCase()]=1;if(!e.repeat){if(['Escape',' '].includes(e.key))pause();if(e.key==='Enter'&&mode==='home')start()}}
 onkeyup=e=>keys[e.key.toLowerCase()]=0
 onblur=()=>{silence();keys={};if(mode==='run')pause()}
 c.onpointerdown=e=>{unlockAudio();let x=e.clientX/S,y=e.clientY/S,b=buttons.find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);if(b)b.fn();else if(mode==='run'){joy={x,y,dx:0,dy:0};c.setPointerCapture(e.pointerId)}}
@@ -551,23 +559,31 @@ let demoRow=0,demoStart=0,freeze=-1
 const details=['收肘蓄力，踏步直拳','压低重心，左右交替三连拳','沉身展臂，双掌向上挑击','跃起蓄力，落地重拳下砸','金轮常驻，赤金双拳交替破空']
 let lastDemo=-1
 function chooseMove(i){silence();if(voiceEnabled&&i>0&&i<4)saySkill(i-1,true);lastDemo=-1;demoRow=i;demoStart=performance.now()/1000;freeze=-1}
+let shieldIndex=0
 function studio(t){
- const x=W/2,y=H/2,bw=Math.min(W-48,920),list=sheep?spells:motions,m=list[demoRow],tone=accents[demoRow-1]||gold
+ const x=W/2,y=H/2,bw=Math.min(W-48,920),list=saria?[["盾击","正推、上挑、举盾重砸，每 5 秒获得一层护服"],["急救","生命低于一半时自动恢复 9%，可储备两次"],["药物配置","受伤时自动恢复 5% 生命，消耗 8 技力"],["钙质化","按 E 展开 8 秒领域，减速、治疗并强化震地"]].map(([name,desc])=>({name,desc,beats:[7]})):sheep?spells:motions,m=list[demoRow],tone=accents[demoRow-1]||gold
  const frame=freeze>=0?freeze:Math.min(15,Math.floor(Math.max(0,t-demoStart)*12)%21)
  const tick=Math.floor(Math.max(0,t-demoStart)*12)
+ if(saria&&!demoRow){
+  m.beats=[8]
+  if(freeze<0)shieldIndex=Math.floor(tick/21)%3
+  m.desc=['第一击 · 正面推盾','第二击 · 上挑','第三击 · 举盾重砸'][shieldIndex]
+ }
  if(freeze<0&&tick!==lastDemo){
   lastDemo=tick
   const beat=m.beats.indexOf(tick%21)
-  if(beat>=0&&document.hasFocus())contact(demoRow,beat)
+  if(beat>=0&&document.hasFocus())saria&&!demoRow?shieldSound(shieldIndex):contact(demoRow,beat)
  }
  box(0,0,W,H,'#0c1921')
  volumePanel(x+bw/2-230,y-304)
- txt(sheep?'艾雅法拉 / 施法':'重岳   /   攻击动作',x-bw/2,y-304,26,white,'left',true)
+ txt(saria?'塞雷娅 / 守护者':sheep?'艾雅法拉 / 施法':'重岳   /   攻击动作',x-bw/2,y-304,26,white,'left',true)
  txt('‹  返回',x+bw/2,y-304,20,gold,'right');btn(x+bw/2-125,y-336,130,60,()=>{silence();mode='home'})
  list.forEach((a,i)=>{
   let u=x-bw/2+i*bw/list.length
   box(u,y-254,bw/list.length-4,52,i===demoRow?tone:'#20333b')
-  txt(a.name,u+bw/(2*list.length)-2,y-228,19,i===demoRow?ink:white,'center')
+  const hasSkill=i>0&&i<=3
+  if(hasSkill)icon(u+21,y-228,i-1,38)
+  txt(a.name,u+bw/(2*list.length)-2+(hasSkill?19:0),y-228,hasSkill&&bw/list.length<144?14:19,i===demoRow?ink:white,'center')
   btn(u,y-254,bw/list.length-4,52,()=>chooseMove(i))})
  box(x-bw/2,y-190,bw,360,'#17292e')
  for(let n=-4;n<=4;n++)if(Math.abs(n*80)<bw/2)box(x+n*80,y-190,1,360,'#334044')
@@ -581,7 +597,15 @@ function studio(t){
   fistWave((frame-4)/8,1,125);fistWave((frame-9)/7,2,133)
   g.restore()
  }
- if(sheep){
+ if(saria){
+  const u=Math.sin(frame*pi/15)
+  if(demoRow===3){g.save();g.scale(.92,.53);mineralField(frame/9);g.restore()}
+  if(demoRow===2)repairHelix(frame/8,false)
+  if(demoRow)guardian(0,0,127,1,frame/12,false,u)
+  else shieldSwing(shieldIndex,frame*1.2,120,1,frame/12)
+  if(demoRow===1)medicalFx(0,frame/16)
+  if(demoRow===2)repairHelix(frame/8,true)
+ }else if(sheep){
   const clock=frame/12,hot=demoRow===3,blast=demoRow===2
   g.save();if(blast)g.translate(-bw*.105,0);g.scale(.94,.94)
   const [sx,sy]=staffTips[demoRow][7]
@@ -599,7 +623,7 @@ function studio(t){
   g.restore()
  }else drawAttack(demoRow,frame,1);g.restore()
  lineControls(demoRow-1,x,y-180,bw)
- if(sheep)txt(m.desc,x,y+199,20,white,'center')
+ if(saria||sheep)txt(m.desc,x,y+199,20,white,'center')
  else{
   txt(details[demoRow],x,y+151,15,tone,'center')
   for(const [j,line] of [m.desc,m.extra].entries()){
@@ -614,7 +638,7 @@ function studio(t){
   box(u,y+228,bw/16-4,34,i===frame?tone:'#253942')
   txt(i+1,u+bw/32-2,y+245,16,i===frame?ink:white,'center')
   if(m.beats.includes(i))box(u,y+264,bw/16-4,4,tone)
-  btn(u,y+224,bw/16,49,()=>{freeze=i;const beat=m.beats.indexOf(i);if(beat>=0)contact(demoRow,beat)})}
+  btn(u,y+224,bw/16,49,()=>{freeze=i;const beat=m.beats.indexOf(i);if(beat>=0)saria&&!demoRow?shieldSound(shieldIndex):contact(demoRow,beat)})}
  txt('点击帧号定格   ·   色条标记发力帧',x-bw/2,y+305,16,'#a8c7c7')
  box(x+bw/2-147,y+282,147,46,'#263c45');txt(freeze<0?'暂停慢放':'继续慢放',x+bw/2-74,y+305,18,tone,'center')
  btn(x+bw/2-147,y+282,147,46,()=>{if(freeze<0)freeze=frame;else{demoStart=performance.now()/1000-freeze/12;freeze=-1}})}

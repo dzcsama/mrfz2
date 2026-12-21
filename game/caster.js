@@ -3,7 +3,7 @@ let nextBurn=0
 const fireSkills=['二重咏唱','点燃','火山'],fists=['冲盈','拂尘','我无']
 const spells=[['火球','挥杖射出追踪火球'],['二重咏唱','攻速提升 60%，第二次起同时提高攻击力'],['点燃','爆炸溅射，削弱目标 6 秒，最多储存 3 层'],['火山','扩大范围，连续向至多 6 个目标喷发熔岩']].map(([name,desc],i)=>({name,desc,beats:[7,12]}))
 function selectOp(){
- silence();sheep=!sheep;names=sheep?fireSkills:fists
+ silence();const was=saria;saria=sheep;sheep=!was&&!saria;names=saria?guardNames:sheep?fireSkills:fists
 }
 function ram(row,frame,x,y,size,dir,stride=null){
  g.save();g.translate(x,y);g.scale(dir,1)
@@ -219,7 +219,7 @@ function casterHUD(y,small,pane){
  names.forEach((s,i)=>{
   const x=W-12-(3-i)*(w+6),v=charge[i],max=[12,6,19][i],rem=[chant,0,volcano][i]-time
   pane(x,y,w,86,accents[i])
-  g.save();g.translate(x+25,y+35);g.scale(.74,.74);icon(0,0,i);g.restore()
+  icon(x+25,y+35,i,38)
   skillText(i,x+48,y+15,small?.78:1,i+1)
   txt(i===1?'蓄能 '+Math.floor(v/2)+'/3':rem>0?'持续 '+Math.ceil(rem)+'s':Math.floor(v)+' / '+max,x+48,y+50,14,white)
   box(x+8,y+70,w-22,5,'#455151');box(x+8,y+70,(w-22)*v/max,5,accents[i])
