@@ -344,9 +344,11 @@ attack=attacks(heads)
 attack.save('attacks.png')
 import json
 bank=json.load(open('sounds.json'))
+bank.update(json.load(open("fire_sounds.json")))
 bank.update(json.load(open('recordings.json')))
 s=open('main.html').read().replace('@caster',open('caster.js').read()).replace('@boss',open('boss.js').read()).replace('@audio',open('audio.js').read().replace('@samples',json.dumps(bank)))
 import hound,eyja
+s=s.replace("@staffTips",json.dumps(eyja.anchors()))
 for i,m in enumerate([atlas,floor,tree,lamp,sky,attack,hound.atlas(),eyja.atlas()]):s=s.replace('@'+str(i),data(m))
 open('../黑流树海.html','w').write(s)
 atlas.save('sprites.png')

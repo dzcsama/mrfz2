@@ -1,7 +1,7 @@
 // CDJ / AVP — all timings use the simulation clock, including the enrage timer.
 let raid,practice=false
 function rehearsal(){
- start();practice=true;time=60;level=3;uses=5;p.awakenedAt=58
+ start(true);practice=true;time=60;level=3;uses=5;p.awakenedAt=58
  speed=1.4;regen=1;owned=[0,1,2];charge=[3,4,4]
  if(sheep){charge=[9,4,15];uses=2;p.h=p.max=2343}
  openRaid()
@@ -11,6 +11,7 @@ function openRaid(){
  boss=add(2);boss.x=p.x+236;boss.y=p.y+35
  raid={phase:0,end:time+72,next:time+.65,index:0,echoes:[],rage:0,
   cast:null,trace:null,stun:0,slow:0,forced:0,expired:false}
+ saySkill(3)
  sound('boss',.31);sound('warning',.24)
 }
 function raidStage(){

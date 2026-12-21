@@ -67,19 +67,79 @@ function toggleSound(){
  muted=!muted
  applyVolume()
 }
-function sound(name,volume=.6,rate=1,delay=0){
+// Match the corresponding fighter attacks in both preview and combat.
+const casterTrimDb={cinder:3,sparkHit:3,twinBell:.9,flint:-5,ignite:-5,
+                    eruption:-1,fireBed:-1,lavaJet:-1,lavaHit:-1}
+function sound(name,volume=.6,rate=1,delay=0,duration=Infinity){
  if(!audio||muted||!samples[name]||document.hidden)return
  const s=audio.createBufferSource(),gain=audio.createGain()
  s.buffer=samples[name]
  s.playbackRate.value=rate
- gain.gain.value=volume/Math.sqrt(1+.36*voices.size)
+ // Offset simultaneous-source attenuation during dense volleys only.
+ const busy=mode==='run'&&casterTrimDb[name]!=null&&!speaking
+ const makeup=busy?Math.min(2.5,Math.max(0,voices.size-1)*.85):0
+ const trim=10**(((casterTrimDb[name]??0)+makeup)/20)
+ gain.gain.value=volume*trim/Math.sqrt(1+.36*voices.size)
  s.connect(gain).connect(master)
  voices.add(s)
  s.onended=()=>voices.delete(s)
- s.start(audio.currentTime+delay)
+ const when=audio.currentTime+delay
+ s.start(when)
+ if(duration<s.buffer.duration/rate){
+  gain.gain.setValueAtTime(gain.gain.value,when+duration-Math.min(.18,duration*.45))
+  gain.gain.linearRampToValueAtTime(0,when+duration)
+  s.stop(when+duration)
+ }
+}
+// Use audio-only randomness so timbre changes never affect combat rolls.
+// Combat uses the simulation clock. Studio previews always play the full cue.
+const fireMix={casts:[],hits:[],accentUntil:0}
+function resetFireMix(){
+ fireMix.casts.length=fireMix.hits.length=0
+ fireMix.accentUntil=0
+}
+function fireLevel(events,row,combat){
+ if(!combat)return 1
+ const gap=time-(events[row]??-Infinity)
+ const minimum=[.09,.2,.075,.22][row]
+ if(gap<minimum)return 0
+ const secondary=row===0||row===3
+ if(secondary&&time<fireMix.accentUntil)return 0
+ events[row]=time
+ // Preserve the first transient, then recover gradually between volleys.
+ const recovery=Math.min(1,gap/(row===3?.52:.46))
+ const level=.42+.58*recovery
+ return level*(speaking&&secondary?.75:1)
+}
+function castSound(row,combat=false){
+ const level=fireLevel(fireMix.casts,row,combat)
+ if(!level)return
+ const pitch=.94+Math.random()*.12
+ if(row===1){
+  sound('twinBell',.26)
+  if(combat)fireMix.accentUntil=time+.19
+ }else if(row===2)sound('flint',.32*level,pitch,0,level<.85?.135:Infinity)
+ else if(row===3)sound('lavaJet',.21*level,pitch,0,level<.85?.21:Infinity)
+ else sound('cinder',.17*level,pitch)
+}
+function impactSound(row,combat=false){
+ const level=fireLevel(fireMix.hits,row,combat)
+ if(!level)return
+ const pitch=.91+Math.random()*.18
+ if(row===2){
+  sound('ignite',.43*level,pitch,0,level<.85?.22:Infinity)
+  if(combat)fireMix.accentUntil=Math.max(fireMix.accentUntil,time+.12)
+ }else if(row===3)sound('lavaHit',.19*level,pitch)
+ else sound('sparkHit',.13*level,pitch)
 }
 function contact(row,beat){
- if(sheep){sound(row===2?"lift":"wind",.18,1.35);return}
+ if(sheep){
+  if(beat===0){
+   if(row===3){sound('eruption',.39);sound('fireBed',.24)}
+   castSound(row)
+  }else impactSound(row)
+  return
+ }
  switch(row){
   case 0:sound('jab',.34,.93+Math.random()*.14);break
   case 1:sound('combo',[.28,.36,.56][beat],[1.06,.97,.85][beat]);break
@@ -102,7 +162,7 @@ function defeatCue(count,m){
 }
 
 const importedLines = {}, lineStatus = {}
-let speaking, speechGain, nextLine=0, voiceEnabled=false, voicePct=70
+let speaking, speechGain, nextLine=0, voiceEnabled=true, voicePct=70
 try{
  const n=Number(localStorage.getItem('forest.voicePct'))
  if(n>=10&&n<=100)voicePct=n
@@ -134,18 +194,18 @@ function restoreLines(){
  }catch{}
 }
 function clearLine(i){
- silence();delete importedLines[i];lineStatus[i]='默认语音'
+ silence();delete importedLines[i];lineStatus[i]='普通话 · 赵岭'
  try{localStorage.removeItem(lineKey(i))}catch{}
 }
-try{voiceEnabled=localStorage.getItem('forest.jpVoice')==='on'}catch{}
+try{voiceEnabled=localStorage.getItem('forest.cnVoice')!=='off'}catch{}
 function toggleVoice(){
  voiceEnabled=!voiceEnabled
  if(!voiceEnabled&&speaking)speaking.stop()
- try{localStorage.setItem('forest.jpVoice',voiceEnabled?'on':'off')}catch{}
+ try{localStorage.setItem('forest.cnVoice',voiceEnabled?'on':'off')}catch{}
 }
 function saySkill(i,preview=false){
  if(!audio||(!preview&&!voiceEnabled)||muted||document.hidden||i==null)return
- if(!preview&&(time<nextLine||speaking))return
+ if(!preview&&i!==3&&(time<nextLine||speaking))return
  if(speaking)speaking.stop()
  const s=audio.createBufferSource(),g=audio.createGain()
  s.buffer=(!sheep&&importedLines[i])||samples[(sheep?'ram':'line')+i]
@@ -193,11 +253,11 @@ function lineControls(i,x,y,w){
  txt(voicePct+'%',left+74,y+20,16,white,'center')
  control(left+106,'+',40,()=>voiceVolume(10))
  if(i<0||i>2)return
- if(sheep){txt('仓库录音 · 日语',right-6,y-25,15,white,'right');control(right-98,"试听" ,98,()=>{silence();saySkill(i,true)});return}
+ if(sheep){txt('普通话 · 降温',right-6,y-25,15,white,'right');control(right-98,"试听" ,98,()=>{silence();saySkill(i,true)});return}
 
  y-=46
  if(importedLines[i])control(right-242,'还原',64,()=>clearLine(i))
  control(right-98,'导入录音',98,()=>importLine(i))
  control(right-172,'试听',68,()=>{silence();saySkill(i,true)})
- txt(lineStatus[i]||'仓库录音 · 日语',right-6,y+65,15,white,'right')
+ txt(lineStatus[i]||'普通话 · 赵岭',right-6,y+65,15,white,'right')
 }

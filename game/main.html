@@ -54,10 +54,10 @@ box(W-160,128,140,48,'#251c1aef');txt('首领演练  ›',W-90,152,18,gold,'cent
 box(W-160,74,140,48,'#101820ec');txt('攻击动作  ›',W-90,98,18,gold,'center');btn(W-160,74,140,48,()=>{mode='studio';chooseMove(0)})}
 @boss
 let p,E,F,time,spawn,kills,level,boss,charge,uses,cd,inv,atk,speed,notice,until,shake
-function start(){raid=null;practice=false;silence();nextLine=0;lastPop=-Infinity;turn=0;regen=0;p={face:1,action:null,x:0,y:0,h:2635,max:2635};E=[];pool=[];owned=[];F=[];time=spawn=kills=level=uses=cd=inv=shake=0;charge=[0,9,0];boss=null;atk=speed=1;mode='run';joy=null;announce('第一波  ·  猎犬proto');sound('seal',.16,1.15)
-shots=[];flares=[];chant=volcano=0
+function start(inRaid=false){raid=null;practice=false;silence();nextLine=0;lastPop=-Infinity;turn=0;regen=0;p={face:1,action:null,x:0,y:0,h:2635,max:2635};E=[];pool=[];owned=[];F=[];time=spawn=kills=level=uses=cd=inv=shake=0;charge=[0,9,0];boss=null;atk=speed=1;mode='run';joy=null;announce('第一波  ·  猎犬proto');sound('seal',.16,1.15)
+shots=[];flares=[];chant=volcano=nextBurn=0;resetFireMix()
 if(sheep){p.h=p.max=1743;charge=[7,2,10];atk=1.14}
-saySkill(4)}
+if(inRaid!==true)saySkill(4)}
 function announce(s){notice=s;until=time+2.6}
 function dist(e){return Math.hypot(e.x-p.x,e.y-p.y)}
 // 图鉴攻击方式仅作资料记录。普通敌人仅有接触伤害。
@@ -157,6 +157,11 @@ function step(dt){
 if(!sheep&&Math.floor(time+dt)>Math.floor(time))charge=charge.map((v,i)=>Math.min([9,20,8][i],v+regen));time+=dt;spawn-=dt;inv-=dt;cd-=dt;shake-=dt
 let x=+!!(keys.d||keys.arrowright)-!!(keys.a||keys.arrowleft),y=+!!(keys.s||keys.arrowdown)-!!(keys.w||keys.arrowup)
 if(joy){x=joy.dx;y=joy.dy/tilt}else y/=tilt;if(raid?.stun>time)x=y=0;p.dx=x;p.dy=y;p.walk=!!(x||y);if(Math.abs(x)>.24*Math.abs(y*tilt)&&!p.action)p.face=Math.sign(x);let h=Math.hypot(x,y)||1;p.x+=x/h*212*dt;p.y+=y/h*212*dt
+if(sheep&&p.walk){
+ // Keep footfalls continuous when a spell starts or the caster backpedals.
+ const direction=x*p.face<0?-1:1
+ p.stride=((p.stride||0)+16+direction*dt*23)%16
+}
 if(!raid&&time<60&&spawn<=0){
 spawn=Math.max(.33,1.14-time*.014)
 let wave=waves[pool.length]
@@ -313,8 +318,9 @@ function fistWave(k,hand,reach){
 function fighter(){
 if(sheep){
  const m=p.action
- glow(0,-70,89,volcano>time?'#ff563caa':'#ff996946')
- magicPose(m?m.row:p.walk?5:4,m?(time-m.start)*16/m.duration:time*(p.walk?19:9)%16,p.face,time)
+ const stride=p.walk?p.stride:null
+ const poseFrame=m?Math.min(15,(time-m.start)*16/m.duration):stride??(time*7)%16
+ magicPose(m?m.row:p.walk?5:4,poseFrame,p.face,time,stride)
  return
 }
 let row=p.walk?[8,1,2,3,9][Math.round(Math.abs(Math.atan2(p.dx,p.dy*tilt))/pi*4)]:0
@@ -440,7 +446,8 @@ function battle(){
 g=layer.getContext('2d');g.setTransform(.5,0,0,.5,0,0);g.imageSmoothingEnabled=false
 box(0,0,W,H,'#273833');g.save()
 let j=shake>0?shake*14:0
-g.translate(W/2-p.x+Math.sin(time*135)*j,H/2+25-p.y*tilt+Math.cos(time*145)*j)
+const cameraX=W/2-p.x+Math.sin(time*135)*j,cameraY=H/2+25-p.y*tilt+Math.cos(time*145)*j
+g.translate(cameraX,cameraY)
 let props=terrain();box(p.x-W/2-30,p.y*tilt-H/2-65,W+60,H+130,"#04131e33");g.save();g.scale(1,tilt)
 let r=sheep?(volcano>time?510:356):uses>=5?232:174
 glow(p.x,p.y,r,'#ffc14d25');dot(p.x,p.y,r,'#ffdf834f',1)
@@ -471,7 +478,13 @@ if(raid?.cast){
  }
  g.restore()
 }
-if(sheep)fireArt()
+// Keep the pixel scenery on the small layer, then draw spells at display resolution.
+if(sheep){
+ g.restore()
+ g=screen;g.drawImage(layer,0,0,layer.width*2,layer.height*2)
+ g.save();g.translate(cameraX,cameraY)
+ fireArt()
+}
 if(raid)raidBurst()
 for(let f of F)effect(f)
 g.save();g.translate(p.x,p.y*tilt)
@@ -480,7 +493,7 @@ fighter();g.restore()
 g.restore()
 let shade=g.createRadialGradient(W/2,H/2,130,W/2,H/2,Math.max(W,H)*.58);shade.addColorStop(0,'transparent');shade.addColorStop(1,'#031213ab');box(0,0,W,H,shade)
 for(let n=0;n<62;n++){let x=(n*277+Math.sin(time+n)*17+W)%W,y=H-(n*167+time*17)%H;box(x,y,3,3,n%3?'#fdeb8e9f':'#acffbd8f')}
-g=screen;g.drawImage(layer,0,0,layer.width*2,layer.height*2)
+if(!sheep){g=screen;g.drawImage(layer,0,0,layer.width*2,layer.height*2)}
 combatText()
 const mint='#99e3c4',dark='#09151dec',small=W<850
 function pane(x,y,w,h,accent){
@@ -559,7 +572,7 @@ function studio(t){
  box(x-bw/2,y-190,bw,360,'#17292e')
  for(let n=-4;n<=4;n++)if(Math.abs(n*80)<bw/2)box(x+n*80,y-190,1,360,'#334044')
  for(let n=0;n<5;n++)box(x-bw/2,y+115-n*74,bw,1,'#344448')
- glow(x,y,190,'#ffe78c21');oval(x,y+116,95,14,'#0b181d')
+ glow(x,y,190,'#ffe78c21');oval(x-(sheep&&demoRow===2?bw*.105:0),y+116,95,14,'#0b181d')
  g.save();g.translate(Math.round(x),Math.round(y+116));g.scale(1.75,1.75)
  if(demoRow===4){
   const clock=freeze>=0?frame/12:Math.max(0,t-demoStart)
@@ -569,14 +582,21 @@ function studio(t){
   g.restore()
  }
  if(sheep){
-  const pos=magicPose(demoRow,frame,1,t,.94)
-  if(frame>=7){
-   const u=(frame-7)/8
-   for(let j=0;j<(demoRow===3?6:1);j++){
-    const a=j*1.05
-    spark(pos[0]*(1-u)+u*(demoRow===3?130*Math.cos(a):bw/4),pos[1]*(1-u)+u*(-65+52*Math.sin(a))-30*Math.sin(pi*u),demoRow===2?14:8,t)
+  const clock=frame/12,hot=demoRow===3,blast=demoRow===2
+  g.save();if(blast)g.translate(-bw*.105,0);g.scale(.94,.94)
+  const [sx,sy]=staffTips[demoRow][7]
+  if(frame>=7)for(let j=0;j<(hot?6:1);j++){
+   const a=j*T/6,dx=hot?bw*.21*Math.cos(a):bw*(blast?.245:.16),dy=hot?-32+32*Math.sin(a):blast?-24:-8
+   if(frame<12)fireFlight(sx,sy,dx,dy-32,hot?38:18,(frame-7)/5,blast,hot,clock)
+   else{
+    const fit=blast?Math.min(.62,bw/1320):1
+    g.save();g.translate(dx,dy);g.scale(fit,fit)
+    fireImpact(0,0,blast?144:hot?56:31,(frame-12)/4,j)
+    g.restore()
    }
   }
+  magicPose(demoRow,frame,1,clock)
+  g.restore()
  }else drawAttack(demoRow,frame,1);g.restore()
  lineControls(demoRow-1,x,y-180,bw)
  if(sheep)txt(m.desc,x,y+199,20,white,'center')
