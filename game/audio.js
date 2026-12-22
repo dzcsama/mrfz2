@@ -1,3 +1,4 @@
+const supportCues=new Set(['parryOK','evadeAssist'])
 const samples={}, voices=new Set()
 let master,levelPct=40
 try{
@@ -48,7 +49,7 @@ function unlockAudio(){
   master.connect(audio.destination)
   restoreLines()
   for(const [name,data] of Object.entries(@samples)){
-   const pcm=atob(data),buf=audio.createBuffer(1,pcm.length/2,32000),out=buf.getChannelData(0)
+   const pcm=atob(data),buf=audio.createBuffer(1,pcm.length/2,supportCues.has(name)?48000:32000),out=buf.getChannelData(0)
    for(let i=0;i<out.length;i++){
     const value=pcm.charCodeAt(i*2)+256*pcm.charCodeAt(i*2+1)
     out[i]=(value>=32768?value-65536:value)/32768
@@ -79,7 +80,8 @@ function sound(name,volume=.6,rate=1,delay=0,duration=Infinity){
  const busy=mode==='run'&&casterTrimDb[name]!=null&&!speaking
  const makeup=busy?Math.min(2.5,Math.max(0,voices.size-1)*.85):0
  const trim=10**(((casterTrimDb[name]??0)+makeup)/20)
- gain.gain.value=volume*trim/Math.sqrt(1+.36*voices.size)
+ // A successful assist stays audible over active projectiles and speech.
+ gain.gain.value=supportCues.has(name)?volume:volume*trim/Math.sqrt(1+.36*voices.size)
  s.connect(gain).connect(master)
  voices.add(s)
  s.onended=()=>voices.delete(s)

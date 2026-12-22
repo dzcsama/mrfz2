@@ -8,6 +8,8 @@ casts=[
  [rest,(4,72,45,4,-1,-1,19,42),(7,62,61,25,1,1,17,51),(9,61,63,26,2,2,16,53),(12,66,58,16,1,1,21,58)],
  [rest,(3,63,62,18,-1,2,34,59),(7,76,44,-2,0,-2,17,29),(9,74,45,0,0,-2,15,31),(12,70,50,8,0,-1,17,46)]
 ]
+leap=[rest,(3,64,62,19,-3,5,26,50),(7,58,51,24,-6,-3,18,43),
+      (10,54,45,14,-5,-4,17,52),(13,66,61,16,3,4,21,58)]
 def joints(row,i):
  if row==5:
   t=i*pi/8
@@ -17,7 +19,9 @@ def joints(row,i):
  if row==4:
   breath=round(sin(i*pi/8))
   return 69,54+breath,5,0,breath,25,57+breath
- keys=casts[row]
+ # Low slide, staff held across the knees. Back leap uses a separate row.
+ keys=[rest,(3,62,63,21,4,6,23,56),(7,59,66,28,6,9,14,57),
+       (10,61,65,26,5,8,14,60),(13,68,59,14,2,3,20,55)] if row==8 else leap if row==9 else casts[row]
  for a,b in zip(keys,keys[1:]+[(15,*keys[0][1:])]):
   if i<=b[0]:
    u=(i-a[0])/(b[0]-a[0])
@@ -37,7 +41,7 @@ def pose(row,i,layer="full"):
  t=i*pi/8
  hx,hy,dx,lean,y,free_x,free_y=joints(row,i)
  power=sin(pi*i/15)**2 if row<4 else 0
- wind=round(power*[4,7,5,10][row]) if row<4 else (5 if row==5 else 0)
+ wind=round(power*[4,7,5,10][row]) if row<4 else (7 if row in (5,8,9) else 0)
  sway=round(2*sin(t*2 if row==5 else t))
  # Curls and ribbon tips lag the shoulder.
  P('592f39',28,24,59,28,61,46,67,55,61,53,64,62,40,66,20,62,24,52,15,55,24,40)
@@ -57,6 +61,10 @@ def pose(row,i,layer="full"):
   lift=round(6*max(0,cos(phase))) if row==5 else 0
   b=44+side*(2 if row==5 else 7)+stride
   k=44+side*5+round(stride*.48)+lift+max(y,0)
+  if row==8:
+   crouch=sin(pi*i/15)**.7
+   b+=round(side*9*crouch)
+   k+=round((side*5+3)*crouch)
   foot=87-lift
   L('bb7769',44+side*5,63,k,74-lift//2,b,foot-4,w=7)
   L(skin,k-1,68,k,74-lift//2,w=5)
@@ -196,11 +204,12 @@ def outline(body):
  return out
 def atlas():
  # Rows 6/7 hold stance and stride independently of the six upper-body clips.
- out=Image.new('RGBA',(1536,768))
- for row in range(6):
+ out=Image.new('RGBA',(1536,1056))
+ for row in [*range(6),8,9]:
   for i in range(16):out.paste(pose(row,i,"body"),(i*96,row*96))
  for i in range(16):
   out.paste(pose(4,0,"legs"),(i*96,576))
   out.paste(pose(5,i,"legs"),(i*96,672))
+  out.paste(pose(8,i,"legs"),(i*96,960))
  return out
 if __name__=='__main__':pose(4,0).resize((384,384),0).save('/tmp/sheep.png')

@@ -142,12 +142,11 @@ function fireImpact(x,y,r,u,seed=0){
 }
 function flameStep(dt){
  for(let i=0;i<3;i++)charge[i]=Math.min([12,6,19][i],charge[i]+dt*(1+regen*.35))
- if(p.action&&time>=p.action.end)p.action=null
- const targets=E.filter(e=>e.h>0&&dist(e)<(volcano>time?510:356)+e.r)
- if(cd<=0&&targets.length&&!(raid?.stun>time)){
+ if(p.action&&relay.motion>=p.action.end)p.action=null
+ const targets=priority(E).filter(e=>e.h>0&&dist(e)<(volcano>time?510:356)+e.r)
+ if(!relay.pose&&!relay.dash&&cd<=0&&targets.length&&!(raid?.stun>time)){
   let row=0
-  if(charge[2]>=19){volcano=time+4.5;charge[2]=0;row=3}
-  else if(charge[0]>=12){chant=time+7;uses++;charge[0]=0;row=1}
+  if(charge[0]>=12){chant=time+7;uses++;charge[0]=0;row=1}
   else if(charge[1]>=2){charge[1]-=2;row=2}
   const hot=volcano>time
   if(row){
@@ -157,14 +156,14 @@ function flameStep(dt){
   p.face=targets[0].x>p.x?1:-1
   cd=(hot?.28:.79)/speed/(chant>time?1.6:1)/(raid?.slow>time?.62:1)
   const duration=Math.min(cd,.46),pose=row|| (hot?3:0)
-  p.action={row:pose,start:time,end:time+duration,duration,launch:time+duration*7/16,
+  p.action={row:pose,start:relay.motion,end:relay.motion+duration,duration,launch:relay.motion+duration*7/16,
     targets:hot?[targets[0],...targets.slice(1).map(e=>[R(),e]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(pair=>pair[1])]:targets.slice(0,1),hot,blast:row===2}
  }
  const m=p.action
- if(m&&!m.sent&&time>=m.launch){
+ if(m&&!m.sent&&relay.motion>=m.launch){
   m.sent=true
   const [ox,oy]=staffTips[m.row][7]
-  const power=2.72*(chant>time&&uses>1?1.6:1)*(m.hot?2.3:1)
+  const power=2.32*(chant>time&&uses>1?1.6:1)*(m.hot?1.85:1)
   m.targets.forEach((e,i)=>shots.push({e,x:p.x+ox*p.face,y:p.y*tilt+oy,start:time,d:.17+dist(e)/1900,hot:m.hot,blast:m.blast&&!i,k:power,arc:m.hot?90+16*(i%3):26}))
   castSound(m.row,true)
  }
@@ -173,6 +172,9 @@ function flameStep(dt){
   sound('fireBed',speaking?.15:.19,.96+Math.random()*.08,0,volcano-time+.12)
   nextBurn=time+1.03
  }
+ resolveShots()
+}
+function resolveShots(){
  let hitCue=null
  for(const b of shots){
   if(time<b.start+b.d)continue
@@ -185,7 +187,7 @@ function flameStep(dt){
    }
    hitCue=2
   }else{
-   hit(e,b.k,b.hot)
+   hit(e,b.k,b.hot);if(squad[1].buff>time){squad[1].buff=0;for(let q of E)if(Math.hypot(q.x-e.x,q.y-e.y)<90)hit(q,1.5,false)}
    // Resolve every hit but let ignition take priority over coincident impacts.
    if(hitCue!==2)hitCue=b.hot?3:0
   }

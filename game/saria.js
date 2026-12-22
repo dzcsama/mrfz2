@@ -36,21 +36,22 @@ function guardStep(dt,e){
  if(!raid&&time>=[15,32,49][level]){
   const item=[1,2,0][level++]
   owned.push(item)
-  if(item===1)speed+=.4
+  if(item===1)speed=Math.min(1.6,speed+.4)
   else if(item===2)regen++
   else{p.max+=600;p.h=Math.min(p.max,p.h+1200)}
   announce(["热水壶 · 生命补给","疗养体验卡 · 攻速 +40%","香草沙士汽水 · 每秒技力 +1"][item])
  }
- a.stack=Math.min(5,Math.floor(time/5))
- a.aid=Math.min(10,a.aid+k);a.med=Math.min(8,a.med+k)
+ a.stack=Math.min(5,Math.floor(relay.stack/5))
+ a.aid=Math.min(10,a.aid+dt*(1+regen*.2));a.med=Math.min(8,a.med+dt*(1+regen*.2))
  if(f){
   if(time>=f.tick){if(Math.hypot(p.x-f.x,p.y-f.y)<=190)recover(.02);f.tick++}
   if(time>=f.end)a.field=null
  }else a.sp=Math.min(24,a.sp+k)
  if(p.h<=0||raid?.stun>time){a.strike=null;return}
  if(p.h<p.max/2&&a.aid>=5&&time>=a.next){
-  a.aid-=5;a.next=time+2;recover(.09,0)
- }else if(p.h<p.max&&a.med>=8&&time>=a.next-1.5){a.med=0;recover(.05,1)}
+  a.aid-=5;a.next=time+2;recover(.075,0)
+ }else if(p.h<p.max&&a.med>=8&&time>=a.next-1.5){a.med=0;recover(.04,1)}
+ if(relay.pose||relay.dash)return
  if(!a.strike||cd<=0){
   a.strike=null
   if(!e||dist(e)>(a.combo===2?135:110)+e.r)return
@@ -66,19 +67,19 @@ function guardStep(dt,e){
  }
  a.combo=(j+1)%3;a.swipe=time
  shieldSound(j)
- let count=0
- for(const q of E){
+ let count=0,boost=squad[2].buff>time
+ for(const q of priority(E)){
   const d=dist(q)||1,dx=(q.x-p.x)/d,dy=(q.y-p.y)/d
   if(d>r+q.r)continue
   if(j!==2&&(count>=5||dx*Math.cos(a.angle)+dy*Math.sin(a.angle)<.573))continue
-  count++;swing.connected=true
+  if(boost){squad[2].buff=0;hit(q,.8,false);if(q.i!==2){q.x+=55*dx;q.y+=55*dy}}count++;swing.connected=true
   if(j===2)shake=Math.max(shake,.1)
-  // Solo demo boss has 294k total HP and a fixed 72-second deadline.
-  const scale=.8*(1+.04*a.stack)*(q.i===2?4.5:1)
+  // Short reach compensation against bosses.
+  const scale=.8*(1+.04*a.stack)*(q.i===2?3.6:1)
   hit(q,scale*[1.1,1.3,1.8][j],j===2)
   if(j===2){
    if(inField(q))hit(q,scale*.8*1.3,true)
-   if(q.i!==2&&d<60){q.x+=35*dx;q.y+=35*dy}
+   if(!boost&&q.i!==2&&d<60){q.x+=35*dx;q.y+=35*dy}
   }
  }
 }
@@ -331,7 +332,7 @@ function guardHUD(y,small,pane){
   const x=W-12-(3-i)*(w+6),v=[a.aid,a.med,a.sp][i],max=[10,8,24][i],col=['#8aff82','#bdff56',gold][i]
   pane(x,y,w,86,col)
   icon(x+24,y+34,i,38)
-  txt((i===2?'E · ':'')+name,x+47,y+21,small?14:17,col)
+  txt((i===2?'R · ':'')+name,x+47,y+21,small?14:17,col)
   txt(i===0?'储备 '+Math.floor(v/5)+' / 2':i===2&&a.field?'持续 '+Math.ceil(a.field.end-time)+' 秒':i===2&&v>=24?'点击释放':Math.floor(v)+' / '+max,x+47,y+48,small?14:17,white)
   box(x+12,y+68,w-24,5,'#394955');box(x+12,y+68,(w-24)*v/max,5,col)
   if(i===2&&mode==='run')btn(x,y,w,86,calcify)

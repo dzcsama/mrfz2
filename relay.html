@@ -1,0 +1,123 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>黑流树海 · 交锋演练</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#070e14;color:#e0eeee;font:15px system-ui;display:grid;place-items:center;height:100dvh}main{width:min(100%,150vh,1120px);position:relative}canvas{width:100%;display:block}header,footer{display:flex;gap:7px;align-items:center;padding:7px}b{margin-right:auto;letter-spacing:2px}button{font:inherit;font-weight:bold;color:inherit;background:#13232e;border:1px solid #354954;border-radius:5px;padding:9px;cursor:pointer}button:hover,button:active{background:#304957}footer button{flex:1;white-space:pre-line}footer button:nth-child(3){flex:1.35}small{display:block;color:#92aeba;text-align:center} @media(max-height:550px),(max-width:650px){body{font-size:11px}button{padding:4px}header,footer{padding:3px;gap:3px}main{width:min(100%,155vh)}small{font-size:10px}}
+</style>
+<main><header><b>◈ 黑流树海 · 交锋</b><button id=mode>练习 · 无限支援</button><button id=sound>音效 开</button><button id=pause>暂停</button><button id=reset>重开</button></header>
+<canvas width=1100 height=540 id=c></canvas>
+<footer><button data-k=e></button><button data-k=q></button><button data-k=" "></button><button data-k=r></button></footer>
+<small>WASD / 拖动场地移动　·　1 2 3 指定切入　·　金闪切人，红圈闪避　·　Esc 暂停</small></main>
+<script>
+const g=c.getContext('2d'),gold='#ffd575',ice='#62edff',red='#ff6574',white='#eefaff',colors=[gold,ice,'#8ff3b8'],names=['烈拳','流萤','磐盾'],skill=['爆破拳','星火齐射','修复领域'],buttons=[...document.querySelectorAll('footer button')],tau=Math.PI*2,keys=new Set()
+let a,p,b,t,team,active,cd,charge,regen,points,refund,cast,delay,round,slow,stop,shake,fx,msg,until,ink,combo,score,stun,link,field,over,held,drag,lastHit,practice=true,paused=false,muted=false,ac
+function wake(){if(window.AudioContext){ac??=new AudioContext();ac.resume()}}
+function beep(f,end,d=.12,type='sine',v=.09){if(!ac||muted)return;let o=ac.createOscillator(),h=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,n+d);h.gain.setValueAtTime(v,n);h.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(h).connect(ac.destination);o.start();o.stop(n+d)}
+function say(s,k=white,d=1.1){msg=s;ink=k;until=t+d}
+function start(){t=cd=regen=round=slow=stop=shake=combo=score=stun=link=refund=0;active=0;charge=points=2;cast=field=held=drag=null;lastHit=-10;delay=1.3;over=paused=false;pause.textContent='暂停';keys.clear();fx=[];p={x:390,y:301,inv:0,dash:0};b={x:615,y:301,hp:100,max:100,br:0,mark:0};team=names.map((_,i)=>({hp:100,sp:65,shield:0,ttl:0,next:0,buff:0}));a=team[0];say('按任意操作开始  ·  等金闪，Q 回避 / E 盾反',gold,5);held=true}
+function toggle(){if(over)return;paused=!paused;keys.clear();drag=null;pause.textContent=paused?'继续':'暂停'}
+reset.onclick=start;pause.onclick=toggle;mode.onclick=()=>{practice=!practice;mode.textContent=practice?'练习 · 无限支援':'挑战 · 有限支援';start()};sound.onclick=()=>{wake();muted=!muted;sound.textContent='音效 '+(muted?'关':'开');beep(660,990)}
+const dist=(u,v)=>Math.hypot(u.x-v.x,u.y-v.y),angle=(u,v)=>Math.atan2(v.y-u.y,v.x-u.x),clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
+function dir(){let x=+keys.has('d')-keys.has('a'),y=+keys.has('s')-keys.has('w');if(drag){x=drag.dx;y=drag.dy}return x||y?Math.atan2(y,x):null}
+function move(u,r,d){u.x=clamp(u.x+Math.cos(r)*d,42,1058);u.y=clamp(u.y+Math.sin(r)*d,137,485)}
+function dash(len){p.r=dir()??angle(b,p);p.dash=.18;p.len=len}
+function effect(u,k,size,life=.35,v=null){fx.push({x:u.x,y:u.y,k,size,life,left:life,v:v&&{x:v.x,y:v.y}})}
+function burst(u,k,n){for(let j=0;j<n;j++){let r=Math.random()*tau;fx.push({x:u.x,y:u.y,k,life:.18+Math.random()*.35,left:.4,vx:Math.cos(r)*340,vy:Math.sin(r)*340})}}
+function inside(){if(!cast)return false;let {x,y,r,red}=cast;if(red)return dist(p,cast)<102;let d=(p.x-x)*Math.cos(r)+(p.y-y)*Math.sin(r);return d>=-28&&d<580&&Math.abs((p.x-x)*Math.sin(r)-(p.y-y)*Math.cos(r))<68}
+function hit(d,z=0){b.hp-=d*(stun>0?1.25:1)*(active===0&&b.mark>t?1.65:1);burst(b,colors[active],5);if(stun<=0&&(b.br+=z)>=100){b.br=0;stun=4;link=1.2;cast=null;delay=1;team.forEach(u=>u.sp=Math.min(100,u.sp+10));say('失衡  ·  Q / E 免费换人',white,1.2);beep(190,35,.55,'triangle');effect(b,white,180)}if(b.hp<=0){if(practice)b.hp=100;else over='击破成功'}}
+function target(step){for(let j=1;j<3;j++){let i=(active+step*j+3)%3;if(team[i].hp>0)return i}return active}
+function action(k){
+if(k==='escape'){toggle();return}if(paused||over)return;if(held)until=0;held=false
+let threat=inside()&&!cast.lock,ms=cast?Math.round(cast.left*1000):0
+if(k===' '){
+if(!charge||p.inv>0||p.dash>0)return say('闪避尚未恢复',red,.5)
+charge--;dash([96,128,84][active]);p.inv=.3;p.dodging=t+.3;beep(430,70,.18,'triangle')
+if(threat&&cast.left<=.2&&!cast.evaded){cast.evaded=true;slow=.26;a.buff=t+4;a.sp=Math.min(100,a.sp+10);if(t>=refund&&points<3){points++;refund=t+8}score++;combo++;say('极限闪避  −'+ms+' ms  ·  强化就绪',ice);effect(p,ice,120);beep(640,1450,.3)}
+else say(threat?'闪避  −'+ms+' ms':'闪避',ice,.5);return}
+if(k==='r'){if(a.sp<100)return say('大招充能中',white,.5);if(active===0&&dist(p,b)>240)return say('靠近至 240 以内',gold)
+a.sp=0;shake=7;stop=.075;beep(240,40,.55,'sawtooth');say(skill[active],colors[active]);if(active===2){field={x:p.x,y:p.y,end:t+7};return}effect(p,colors[active],220,.6,b);effect(b,colors[active],155,.5);hit(active?14:18,18);return}
+let i=k==='q'?target(1):k==='e'?target(-1):Number(k)-1
+if(!team[i]||team[i].hp<=0||i===active)return
+if(p.dash>0||p.dodging>t)return say('位移中',white,.3)
+if(cd>0&&link<=0)return say('切换冷却 '+cd.toFixed(1)+' s',red,.45)
+let ok=threat&&!cast.red&&cast.left<=.35&&cd<=0&&points>0
+effect(p,colors[active],48);active=i;a=team[i];cd=2;link=0;p.inv=.1;beep(240,530)
+if(ok){cast.lock={i,x:p.x,y:p.y,ms};if(!practice)points--;if(i===1)dash(96);say(i===1?'回避切入':'架势就绪',colors[i],.42)}
+else say(t-lastHit<.45?'晚了 '+Math.round((t-lastHit)*1000)+' ms':cast?.red?'红圈需闪避':threat?(ms>350?'早了 '+(ms-350)+' ms':'支援点不足'):cast?'已离开攻击范围':names[i]+' 入场',white,.75)}
+function resolve(){
+let {lock:l,red:r,evaded}=cast
+if(l){let {i,ms}=l,k=colors[i],near=dist(l,b)<[165,175,155][i];combo++;score++;say(['拳架反击','回避支援','盾反 · 护盾 +10'][i]+'  −'+ms+' ms'+(near?'':'  ·  反击落空'),k,1.45)
+if(i===1){slow=.36;beep(1200,250,.45);effect(l,'#ff925e',175,.55);effect(l,ice,100,.34,p)}
+else{stop=i===2?.11:.078;shake=i===2?10:7;beep(140,36,.26,'triangle',.3);beep(i===2?810:1300,460,.29,'square',.05);effect(l,k,near?140:72,.34,b);if(i===2){a.shield=10;a.ttl=t+3}}
+burst(l,k,36);if(near){hit([6,5,4][i],[25,12,20][i]);if(!i)b.mark=t+2.5}}
+else if(!evaded&&inside()){if(p.inv>0&&(!r||p.dash>0||p.dodging>t)){say('避开',ice)}else{lastHit=t;combo=0;shake=8;beep(115,30,.28,'sawtooth');burst(p,red,22);a.hp=Math.max(practice?1:0,a.hp-20+a.shield);a.shield=0;say('受击  ·  '+(r?'红圈用空格':'金闪时切人'),red);if(!a.hp){active=target(1);a=team[active];if(!a.hp)over='全队离场'}}}
+else if(!evaded)say('走位避开',ice,.65)
+cast=null;delay=1.65}
+function tick(dt){
+if(paused||held||over)return
+slow-=dt;stop-=dt;shake*=Math.exp(-12*dt);if(stop>0)return
+dt*=slow>0?.32:1;t+=dt;cd=Math.max(0,cd-dt);link-=dt;stun-=dt;p.inv-=dt
+if(charge<2&&(regen+=dt)>=4){regen=0;charge++}
+if(practice)points=3;else if(Math.floor(t/20)>Math.floor((t-dt)/20))points=Math.min(3,points+1)
+for(let u of team){u.sp=Math.min(100,u.sp+dt*(u===a?5:2.5));if(u.ttl<t)u.shield=0}
+if(field){if(field.end<t)field=null;else if(dist(p,field)<190)a.hp=Math.min(100,a.hp+dt*5)}
+if(p.dash>0){effect(p,colors[active],24,.16);move(p,p.r,p.len*Math.min(dt,p.dash)/.18);p.dash-=dt}else if(dir()!=null)move(p,dir(),dt*205)
+if(!cast&&stun<=0){let d=dist(b,p);move(b,angle(b,p),clamp(d-115,-145*dt,225*dt));if((delay-=dt)<=0){let r=++round%3===0;cast={x:r?p.x:b.x,y:r?p.y:b.y,r:angle(b,p),red:r,left:1.15};beep(200,360)}}
+if(cast){cast.left-=dt;if(cast.left<=.35&&!cast.cue){cast.cue=true;beep(cast.red?350:970,cast.red?160:1450,.19);effect(b,cast.red?red:gold,77,.2)}if(cast.left<=0)resolve()}
+if(!over&&!cast&&t>a.next&&dist(b,p)<[175,510,163][active]&&p.dash<=0){a.next=t+.7;effect(p,colors[active],4,.12,b);hit(a.buff>t?3:1,2);a.buff=0}
+for(let f of fx){f.left-=dt;if(f.vx){f.x+=f.vx*dt;f.y+=f.vy*dt}}fx=fx.filter(f=>f.left>0)}
+function rect(x,y,w,h,k){g.fillStyle=k;g.fillRect(x,y,w,h)}
+function line(x,y,X,Y,k,w=2){g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.lineWidth=w;g.strokeStyle=k;g.stroke()}
+function ring(x,y,r,k,w=2,fill=false){g.beginPath();g.arc(x,y,r,0,tau);g.strokeStyle=g.fillStyle=k;g.lineWidth=w;fill?g.fill():g.stroke()}
+function label(s,x,y,k=white,z=18,align='center'){g.fillStyle=k;g.textAlign=align;g.font='bold '+z+'px system-ui';g.fillText(s,x,y)}
+function bar(x,y,w,n,k){rect(x,y,w,6,'#293c49');rect(x,y,w*clamp(n,0,1),6,k)}
+function bot(u,i,r){
+let k=i<0?red:colors[i];g.save();g.translate(u.x,u.y);g.rotate(r);g.scale(i<0?1.44:1,i<0?1.44:1)
+g.shadowColor=k;g.shadowBlur=12;ring(0,0,17,k,2,true);g.shadowBlur=0;ring(0,0,15,'#101d2c',1,true)
+for(let j of [-1,1]){g.save();g.scale(1,j);g.rotate(i===1?-.48:.2);rect(-13,12,21,10,'#445c69');rect(-10,12,20,4,k)
+if(i===1){line(6,14,-29,20,k,5);line(-4,12,-32,14,white,2)}
+else{rect(i<0?4:9,9,15,13,k);rect(12,10,7,8,white);if(i<0)line(18,20,33,12,red,5)}
+g.restore()}
+if(i===2||cast?.lock?.i===i&&i!==1){g.beginPath();g.arc(0,0,34,-1.24,1.24);g.strokeStyle=k;g.lineWidth=6;g.stroke()}
+g.rotate(Math.PI/4);rect(-8,-8,16,16,k);rect(-4,-4,8,8,white);g.restore()}
+function draw(){
+rect(0,0,1100,540,'#0a1720');g.save();g.translate(shake*(Math.random()-.5),shake*(Math.random()-.5))
+let grad=g.createRadialGradient(550,296,20,550,296,570);grad.addColorStop(0,'#203e49');grad.addColorStop(1,'#09131d');rect(0,92,1100,425,grad)
+for(let i=-500;i<1200;i+=52){line(i,96,i+430,516,'#80eaff10',1);line(i,516,i+430,96,'#80eaff10',1)}
+for(let r of [110,172,180,344])ring(550,303,r,'#96e5ef17',2)
+for(let i=0;i<108;i++){let r=i*tau/108;line(550+180*Math.cos(r),303+180*Math.sin(r),550+188*Math.cos(r),303+188*Math.sin(r),'#90d6de33')}
+g.strokeStyle='#56838b';g.strokeRect(14,104,1072,407)
+if(field){ring(field.x,field.y,190,'#74ffaf22',1,true);ring(field.x,field.y,190,colors[2])}
+if(cast){let k=cast.red?red:cast.cue?gold:'#efaa6d';g.save();g.translate(cast.x,cast.y);g.rotate(cast.r)
+if(cast.red){ring(0,0,102,red+'38',1,true);ring(0,0,102,red,3);ring(0,0,102*cast.left/1.15,red,4)}
+else{rect(-28,-68,608,136,k+'24');for(let j of [-1,1])line(-28,j*68,580,j*68,k,cast.cue?4:2)
+for(let i=0;i<565;i+=55){let x=i+t*130%55;line(x,-16,x+12,0,k+'77',3);line(x,16,x+12,0,k+'77',3)}}
+g.restore();ring(b.x,b.y,49+cast.left*42,k,3);if(cast.cue&&!cast.lock&&!cast.red){let z=15+cast.left*70;for(let j=0;j<4;j++){let r=j*tau/4;line(b.x,b.y-58,b.x+Math.cos(r)*z,b.y-58+Math.sin(r)*z,gold,5)}}}
+for(let f of fx){let n=clamp(f.left/f.life,0,1);g.globalAlpha=n;if(f.vx)line(f.x,f.y,f.x-f.vx*.045,f.y-f.vy*.045,f.k,3);else{if(f.v)line(f.x,f.y,f.v.x,f.v.y,f.k,f.size>10?13*n:3);ring(f.x,f.y,f.size*(1-n*n),f.k,2+n*5)}}g.globalAlpha=1
+bot(b,-1,angle(b,p));bot(p,active,angle(p,b));if(a.buff>t)ring(p.x,p.y,32,gold,2);if(a.shield||p.inv>0)ring(p.x,p.y,39,white,3)
+bar(p.x-34,p.y+40,68,a.hp/100,colors[active]);if(a.shield)bar(p.x-34,p.y+47,68,a.shield/10,white)
+if(stun>0)label('失衡 '+stun.toFixed(1),b.x,b.y-52,gold)
+if(drag){ring(drag.x,drag.y,44,white);ring(drag.x+drag.dx,drag.y+drag.dy,14,ice,2,true)}
+g.restore()
+rect(0,0,1100,94,'#0d1923');label('折刃 / 训练机',25,34,white,20,'left');bar(25,49,225,b.hp/100,red);bar(25,63,225,b.br/100,gold)
+label('反制 '+score+'   连续 '+combo,1070,34,white,19,'right');label('支援  '+(practice?'∞':'◆'.repeat(points)+'◇'.repeat(3-points)),1070,69,gold,20,'right')
+let hot=cast?.cue,k=cast?.red?red:gold
+if(cast&&!cast.lock&&!cast.evaded){let hint=cast.red?'危险 · 空格闪避':!inside()?'已脱离攻击范围':hot?(cd>0||!points?'空格闪避':'金闪  ·  Q / E 切入'):'蓄力  ·  等待金闪'
+label(hint+'    '+Math.ceil(cast.left*1000)+' ms',550,41,k,hot?29:23)
+rect(330,60,440,9,'#324553');rect(330,60,440*(cast.red?.2:.35)/1.15,9,k);rect(330+440*cast.left/1.15-3,54,6,21,white)
+}else label(t<until?msg:link>0?'连携换人':names[active]+'  /  自动攻击中',550,54,t<until?ink:white,22)
+if(cast&&t<until&&!held&&!cast.lock&& !cast.evaded)label(msg,550,505,ink,16)
+rect(0,517,1100,23,'#0c1821')
+team.forEach((u,i)=>{let x=30+i*360;label((i+1)+' '+names[i]+'  '+Math.ceil(u.hp)+'%',x,534,colors[i],14,'left');bar(x+120,523,180,u.hp/100,colors[i]);bar(x+120,532,180,u.sp/100,white)})
+let list=[target(-1),target(1)]
+buttons.forEach((el,j)=>{let i=list[j],txt=j<2?(j?'Q  ':'E  ')+(i===active?'无队友':names[i]+' · '+['招架','回避','盾反'][i])+(link>0?' 连携':cd>0?' '+cd.toFixed(1):''):j===2?'Space  闪避 '+'◆'.repeat(charge)+'◇'.repeat(2-charge):'R  '+skill[active]+' '+Math.floor(a.sp)+'%'
+if(el.textContent!==txt)el.textContent=txt;el.style.color=j<2?colors[i]:j===3&&a.sp>=100?gold:white;el.style.borderColor=j<2&&hot&&!cast.red&&inside()&&!cd&&points?gold:'#354954'})
+if(paused||over){rect(0,0,1100,540,'#030c15df');label(over||'演练暂停',550,252,gold,42);label(over?'成功反制 '+score+' 次  ·  点击重开':'Esc 或点击继续',550,311)}
+}
+onkeydown=e=>{let k=e.key.toLowerCase();if(!['w','a','s','d','q','e','r','1','2','3',' ','escape'].includes(k))return;e.preventDefault();if(e.repeat)return;wake();keys.add(k);action(k)}
+onkeyup=e=>keys.delete(e.key.toLowerCase());onblur=()=>{if(!held&&!paused&&!over)toggle()}
+buttons.forEach(el=>el.onpointerdown=e=>{e.preventDefault();wake();action(el.dataset.k)})
+function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*1100/r.width,y:(e.clientY-r.top)*540/r.height}}
+c.onpointerdown=e=>{wake();if(over||paused)return;if(held)until=0;held=false;c.setPointerCapture(e.pointerId);drag={...pos(e),dx:0,dy:0,id:e.pointerId}}
+c.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let u=pos(e),d=dist(drag,u),r=angle(drag,u);drag.dx=d<5?0:Math.cos(r)*Math.min(d,44);drag.dy=d<5?0:Math.sin(r)*Math.min(d,44)}
+c.onlostpointercapture=()=>drag=null
+start();let prev=performance.now();function loop(now){let dt=Math.min(.1,(now-prev)/1000);prev=now;while(dt>0){tick(Math.min(dt,.01));dt-=.01}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop)
+</script></html>
