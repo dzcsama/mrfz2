@@ -166,7 +166,7 @@ function flameStep(dt){
  }
  const m=p.action
  if(m&&!m.sent&&relay.motion>=m.launch){
-  m.sent=true
+  m.sent=true;if(m.row===1||m.row===2)team.stats[1].casts++;if(!m.blast)volley()
   const [ox,oy]=staffTips[m.row][7]
   const power=2.32*(chant>time&&uses>1?1.6:1)*(m.hot?1.85:1)
   m.targets.forEach((e,i)=>shots.push({e,x:p.x+ox*p.face,y:p.y*tilt+oy,start:time,d:.17+dist(e)/1900,hot:m.hot,blast:m.blast&&!i,k:power,arc:m.hot?90+16*(i%3):26}))

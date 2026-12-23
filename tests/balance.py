@@ -1,5 +1,5 @@
 # Run from repository root with Python Playwright and Chromium installed.
-import shutil
+import shutil,sys
 from playwright.sync_api import sync_playwright
 with sync_playwright() as w:
  b=w.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
@@ -8,6 +8,7 @@ with sync_playwright() as w:
  page.set_content('<script>let seed=7;Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223)>>>0)/4294967296</script>'+open('黑流树海.html').read())
  page.wait_for_timeout(500)
  ev=page.evaluate
+ if "--solo" in sys.argv: ev("plan={kind:2,map:Array(8).fill(-1)}")
  ev('window.requestAnimationFrame=()=>{}')
  page.wait_for_timeout(100)
  print(ev("""()=>{let n=0;mode='studio';for(let j=0;j<3;j++){let l=saria||sheep?4:5;for(let i=0;i<l+2;i++){chooseMove(i);for(let f=0;f<16;f++){buttons=[];freeze=f;studio(1);n++}}selectOp()}return n}"""))
@@ -19,7 +20,7 @@ with sync_playwright() as w:
   saria=j%3===2;sheep=j%3===1;names=saria?guardNames:sheep?fireSkills:fists;start()
   let lit=0,golds=0,reds=0,support=0,lead=0,foesAt60=0,peak=0,peak2=0
   for(let f=0;f<8200;f++){
-   if(mode==='pick'){buttons=[];battle();buttons[1].fn()}
+   if(mode==='pick')throw Error('unexpected relic choice')
    if(mode!=='run')break
    if(!raid)foesAt60=E.length
    let c=warning()

@@ -1,7 +1,7 @@
 let saria=true,guard
 const guardNames=['急救','药物配置','钙质化'],ice='#97f0df'
 function guardStart(){
- p.h=p.max=3400
+ p.h=p.max=deployHP[2]
  guard={gait:{x:p.x,y:p.y,phase:0,weight:0,ux:0,uy:0},stack:0,aid:0,med:0,sp:12,combo:0,next:0,heal:[-2,-2],strike:null,swipe:-1,field:null}
 }
 function inField(e){
@@ -10,13 +10,13 @@ function inField(e){
 }
 function calcify(){
  if(!saria||mode!=='run'||guard.sp<24||raid?.stun>time)return
- guard.sp=0;guard.field={x:p.x,y:p.y,end:time+8,tick:time+1}
+ team.stats[2].casts++;guard.sp=0;guard.field={x:p.x,y:p.y,end:time+8,tick:time+1}
  uses++;saySkill(2);sound('seal',.25);announce('钙质化  ·  法术易伤 +30%')
 }
 function recover(r,i){
- const n=Math.min(p.max-p.h,Math.round(p.max*r))
+ const n=Math.min(p.max-p.h,Math.round(p.max*r*(bonded(5)?1.1:1)))
  if(n<=0)return
- p.h+=n;fx(p,'+'+n,i===0?'#8aff82':i===1?'#bdff56':gold)
+ team.stats[2].heal+=n;if(i!=null)team.stats[2].casts++;p.h+=n;fx(p,'+'+n,i===0?'#8aff82':i===1?'#bdff56':gold)
  if(i!=null){guard.heal[i]=time;sound('take',.12);saySkill(i)}
 }
 // Travel drives the feet independently of attack cadence and target facing.
@@ -32,15 +32,6 @@ function advanceGait(foot,dt){
 function guardStep(dt,e){
  advanceGait(guard.gait,dt)
  const a=guard,f=a.field,k=dt*(1+regen)
- // Apply the demo supply milestones without interrupting movement.
- if(!raid&&time>=[15,32,49][level]){
-  const item=[1,2,0][level++]
-  owned.push(item)
-  if(item===1)speed=Math.min(1.6,speed+.4)
-  else if(item===2)regen++
-  else{p.max+=600;p.h=Math.min(p.max,p.h+1200)}
-  announce(["热水壶 · 生命补给","疗养体验卡 · 攻速 +40%","香草沙士汽水 · 每秒技力 +1"][item])
- }
  a.stack=Math.min(5,Math.floor(relay.stack/5))
  a.aid=Math.min(10,a.aid+dt*(1+regen*.2));a.med=Math.min(8,a.med+dt*(1+regen*.2))
  if(f){
@@ -60,7 +51,7 @@ function guardStep(dt,e){
  }
  const swing=a.strike,j=swing.j,r=j===2?135:110
  if(swing.done||time-swing.start<swing.duration/2)return
- swing.done=true
+ swing.done=true;volley()
  if(e){
   a.angle=Math.atan2(e.y-p.y,e.x-p.x)
   swing.face=e.x<p.x?-1:1

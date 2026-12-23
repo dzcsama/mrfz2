@@ -1,11 +1,11 @@
 // CDJ / AVP — all timings use the simulation clock, including the enrage timer.
 let raid,practice=false
 function rehearsal(){
- start(true);practice=true;time=60;level=3;uses=5;p.awakenedAt=58
- speed=1.4;regen=1;owned=[0,1,2];charge=[3,4,4]
- if(saria){uses=0;p.h=p.max=4000;guard.sp=24}
- if(sheep){charge=[9,4,15];uses=2;p.h=p.max=2343}
- openRaid()
+ start(true);practice=true;time=60;uses=5;p.awakenedAt=58
+ charge=[3,4,4]
+ if(saria){uses=0;guard.sp=24}
+ if(sheep){charge=[9,4,15];uses=2}
+ resetTeam();openRaid()
 }
 function openRaid(){
  p.action=null
@@ -67,7 +67,7 @@ function raidStep(dt){
     e.x+=(e.x-q.x)*push;e.y+=(e.y-q.y)*push
    }
   }
-  const d=dist(e)||1,v=Math.min(210*dt*(inField(e)?.9:1),Math.max(0,d-139))
+  const d=dist(e)||1,v=Math.min(210*dt*(e.chill>time?.8:1)*(inField(e)?.9:1),Math.max(0,d-139))
   e.x+=(p.x-e.x)*v/d;e.y+=(p.y-e.y)*v/d
  }
 }

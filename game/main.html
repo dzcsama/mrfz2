@@ -1,4 +1,4 @@
-<!doctype html><!-- @fxLicense --><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>黑流树海 · 三干员轮换 | v0.19.2</title>
+<!doctype html><!-- @fxLicense --><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>黑流树海 · 三干员轮换 | v0.20.1</title>
 <style>*{margin:0;touch-action:none}body{background:#181916;overflow:hidden}canvas{display:block;cursor:crosshair}</style><canvas></canvas>
 <script>
 const c=document.querySelector('canvas'),screen=c.getContext('2d'),layer=document.createElement('canvas');let g=screen;const I=['@0','@1','@2','@3','@4','@5','@6','@7','@8','@hit-spark','@small-explosion','@shield-block','@heal','@waveParry'].map(src=>Object.assign(new Image,{src})),pi=Math.PI,T=2*pi,R=Math.random,ink='#21201b',red='#ae3623',gold='#f8c663',paper='#f5edd8',white='#fffbea'
@@ -40,7 +40,7 @@ g.save();g.translate(x,y)
 let sc=narrow?Math.min(1,(H-h*.8)/550):Math.min(1,W/1080)
 if(narrow){y=h*.8+(H-h*.8-540*sc)/2;x=(W-480*sc)/2;g.restore();g.save();g.translate(x,y)}
 g.scale(sc,sc)
-txt('◆   IS   /   06      ·      生存作战      V 0.19.2',0,10,17,gold)
+txt('◆   IS   /   06      ·      生存作战      V 0.20.1',0,10,17,gold)
 txt('黑流树海',0,106,102,'#8d3f31','left',true);txt('黑流树海',0,100,102,white,'left',true)
 box(0,178,470,2,'#a98254');txt(saria?'塞雷娅':sheep?'艾雅法拉':'重岳',0,217,36,white,'left',true);txt('★★★★★★',saria?130:sheep?169:95,218,19,gold);txt(saria?'重装   /   守护者':sheep?'术师   /   中坚术师':'近卫   /   斗士',466,218,18,white,'right')
 names.forEach((n,i)=>{icon(26+i*161,292,i);skillText(i,66+i*161,282)})
@@ -51,17 +51,19 @@ txt('左键锁敌 · 右键闪避 · 空格换人 / 金闪支援 · 中键换人
 g.restore();btn(x,y+405*sc,468*sc,79*sc,start)
 box(18,18,226,48,'#10202aef');box(18,18,4,48,gold);txt(saria?'⇄   切换至重岳':sheep?'⇄   切换至塞雷娅':'⇄   切换至艾雅法拉',131,42,18,gold,'center');btn(18,18,226,48,selectOp)
 box(W-160,20,140,48,'#101820ec');txt('敌方图鉴  ›',W-90,44,18,gold,'center');btn(W-160,20,140,48,()=>mode='guide')
+tile(W-160,182,140,48,'协战编队  ›',()=>{draft={kind:plan.kind,map:plan.map.slice()};targetSlot=0;selectedAlly=members(draft,0)[0]??0;mode='formation'},true)
 box(W-160,128,140,48,'#251c1aef');txt('首领演练  ›',W-90,152,18,gold,'center');btn(W-160,128,140,48,rehearsal)
 box(W-160,74,140,48,'#101820ec');txt('角色动作  ›',W-90,98,18,gold,'center');btn(W-160,74,140,48,()=>{mode='studio';chooseMove(0)})}
 @boss
 @assist
+@companions
 @hud
 @encounter
-let p,E,F,time,spawn,kills,level,boss,charge,uses,cd,inv,atk,speed,notice,until,shake
-function start(inRaid=false){raid=null;practice=false;silence();nextLine=0;lastPop=-Infinity;turn=0;regen=0;p={face:1,action:null,x:0,y:0,h:2635,max:2635};E=[];pool=[];owned=[];F=[];time=spawn=kills=level=uses=cd=inv=shake=0;charge=[0,9,0];boss=null;atk=speed=1;mode='run';joy=null;announce('第一波  ·  猎犬proto');sound('seal',.16,1.15)
+let p,E,F,time,spawn,kills,boss,charge,uses,cd,inv,atk,speed,notice,until,shake
+function start(inRaid=false){raid=null;practice=false;silence();nextLine=0;lastPop=-Infinity;turn=0;regen=1;p={face:1,action:null,x:0,y:0,h:deployHP[0],max:deployHP[0]};E=[];pool=[];owned=[0,1,2];F=[];time=spawn=kills=uses=cd=inv=shake=0;charge=[0,9,0];boss=null;atk=1;speed=1.4;mode='run';joy=null;announce('第一波  ·  猎犬proto');sound('seal',.16,1.15)
 shots=[];flares=[];chant=volcano=nextBurn=0;resetFireMix()
-if(saria)guardStart();else if(sheep){p.h=p.max=1743;charge=[7,2,10];atk=1.14}
-initRelay();if(inRaid!==true)saySkill(4)}
+if(saria)guardStart();else if(sheep){p.h=p.max=deployHP[1];charge=[7,2,10];atk=1.14}
+initRelay();resetTeam();if(inRaid!==true)saySkill(4)}
 function announce(s){notice=s;until=time+2.6}
 function dist(e){return Math.hypot(e.x-p.x,e.y-p.y)}
 // 普通敌人接触伤害，精英由 encounter.js 调度。
@@ -92,17 +94,27 @@ oval(cx,y+h-76,w*.28,6,'#0b161c');if(idx===2){let size=Math.min(w-20,(h-108)*1.5
 txt(m.name,cx,y+h-50,19,white,'center',true);txt(m.action,cx,y+h-23,15,'#90d4b5','center')})}
 function relic(i,x,y,w){g.drawImage(I[0],96*i,1344,96,96,x,y,w,w)}
 function fx(e,s,f=gold,r=0){if(typeof s==='number'){let prev=F.find(a=>a.target===e&&a.t===0);if(prev){prev.s+=s;prev.f=f;return}}F.push({x:e.x,y:e.y,s,f,r,t:0,target:typeof s==='number'?e:null})}
-function hit(e,k,skill){if(e.h<=0)return;let n=Math.round(650*k*atk*(e.elite&&warning()?.e===e&&!warning().lock ? .6 : 1)*(e.broken>time?1.25:1)*((sheep||relay.projectile)&&inField(e)?1.3:1)*(e.mark>time?(sheep||relay.projectile?1.25:1.65):1));e.h-=n;e.flash=time+.1;fx(e,n,skill?gold:white);if(e.h<=0){kills++;if(skill&&!sheep&&!saria&&!relay.projectile)charge=charge.map((v,i)=>Math.min([9,20,8][i],v+3))}}
+function hit(e,k,skill,j=-1){
+ if(e.h<=0)return
+ const owner=j>=0?team.map[j]:relay.projectile?1:slot,stats=team.stats[j>=0?3+j:owner]
+ const power=j>=0?1:atk*(bonded(1)?1.06:1)*(protectedByShark(owner)?1.3:1)
+ let n=Math.round(baseAttack*k*power*(skill&&bonded(4)?1.1:1)*(e.elite&&warning()?.e===e&&!warning().lock ? .6 : 1)*(e.broken>time?1.25:1)*((j>=0?[4,6].includes(j):owner===1)&&inField(e)?1.3:1)*(e.mark>time?(owner===1?1.25:1.65):1))
+ stats.damage+=Math.min(e.h,n);e.h-=n;e.flash=time+.1;fx(e,n,skill?gold:white);if(e.h<=0){kills++;stats.kills++
+ if(skill&&owner===0){
+  const values=slot===0?charge:squad[0].charge
+  values.forEach((v,i)=>values[i]=Math.min([9,20,8][i],v+3))
+ }}}
 function hurt(n,red=false,source=null){
  if(time<relay.evade||inv>0&&(!red||!relay.entry))return
+ n=incoming(n);if(!n)return
  if(saria&&relay.shield){
-  let q=Math.min(n,relay.shield);relay.shield-=q;n-=q
+  let q=Math.min(n,relay.shield);team.stats[2].block+=q;relay.shield-=q;n-=q
   if(n<=0){hint('护盾吸收  '+q,ice);return}
  }
  if(saria)n=Math.round(n*(1-.02*guard.stack))
  relay.damage={at:time,slot,before:p.h,amount:Math.min(p.h,n),
   dir:source?Math.atan2((source.y-p.y)*tilt,source.x-p.x):0}
- relay.entry=false;p.h-=n;inv=.48;shake=.21;sound('hurt',.37)
+ relay.entry=false;p.h-=n;saveLife();inv=.48;shake=.21;sound('hurt',.37)
 }
 // Row, base duration and contact frames in the 16-frame action atlas.
 const motions=[
@@ -124,6 +136,7 @@ function beginAttack(target,manual=false){
  cd=.78/tempo
 }
 function strike(m){
+ volley();if(m.skill!=null)team.stats[0].casts++
  const e=m.target,i=m.skill,awake=m.awake
  const a=Math.atan2(e.y-p.y,e.x-p.x)
  if(i==null||i===0)F.push({x:p.x,y:p.y,a,t:0,r:dist(e),f:white,hand:m.row===4?1:0})
@@ -138,7 +151,7 @@ function strike(m){
   let q=inReach(260)||e
   m.target=q;p.face=q.x>p.x?1:-1
   fx(q,'',white,82);hit(q,12,true)}
- if(i===1)priority(E).filter(q=>dist(q)<280).slice(0,4).forEach(q=>{hit(q,4.5,true);if(q.mark>time){if(q.i!==2)q.lift=time+.55;hit(q,6.5,true)}})
+ if(i===1)priority(E).filter(q=>dist(q)<280).slice(0,4).forEach(q=>{hit(q,4.5,true);if(q.mark>time){if(q.i!==2){q.lift=Math.max(q.lift||0,time+.55);team.stats[0].control++};hit(q,6.5,true)}})
  if(i===2){if(++uses===5){p.awakenedAt=time;announce('我无  ·  二连击觉醒');sound('seal',.34)}fx(e,'',gold,168);E.filter(q=>Math.hypot(q.x-e.x,q.y-e.y)<168).forEach(q=>hit(q,awake?7.6:3.8,true))}
 }
 function advanceAttack(){
@@ -168,9 +181,9 @@ function drawAttack(row,frame,face){
  g.restore()
 }
 function step(dt,motionDt=dt){
-if(!saria&&!sheep&&Math.floor(time+dt)>Math.floor(time))charge=charge.map((v,i)=>Math.min([9,20,8][i],v+regen));time+=dt;spawn-=dt;inv-=dt;cd-=dt;shake-=dt
+if(!saria&&!sheep&&Math.floor(time+dt)>Math.floor(time))charge=charge.map((v,i)=>Math.min([9,20,8][i],v+regen));time+=dt;allyTick(dt);spawn-=dt;inv-=dt;cd-=dt;shake-=dt
 let x=+!!(keys.d||keys.arrowright)-!!(keys.a||keys.arrowleft),y=+!!(keys.s||keys.arrowdown)-!!(keys.w||keys.arrowup)
-if(joy){x=joy.dx;y=joy.dy/tilt}else y/=tilt;if(raid?.stun>time||relay.dash)x=y=0;p.dx=x;p.dy=y;p.walk=!!(x||y);if(Math.abs(x)>.24*Math.abs(y*tilt)&&!p.action)p.face=Math.sign(x);let h=Math.hypot(x,y)||1;p.x+=x/h*(saria?201:212)*motionDt;p.y+=y/h*(saria?201:212)*motionDt
+if(joy){x=joy.dx;y=joy.dy/tilt}else y/=tilt;if(stunned()||raid?.stun>time||relay.dash)x=y=0;p.dx=x;p.dy=y;p.walk=!!(x||y);if(Math.abs(x)>.24*Math.abs(y*tilt)&&!p.action)p.face=Math.sign(x);let h=Math.hypot(x,y)||1;p.x+=x/h*(saria?201:212)*motionDt;p.y+=y/h*(saria?201:212)*motionDt
 if(sheep&&p.walk){
  // Keep footfalls continuous when a spell starts or the caster backpedals.
  const direction=x*p.face<0?-1:1
@@ -182,8 +195,8 @@ relayStep(dt,motionDt);if(raid)raidStep(dt)
 for(let e of E){
 if(e.i===2||e.h<=0||e.windDown>time)continue
 if(e.lift>time)continue
-if(e.elite){advanceElite(e,dt);continue}
-let d=dist(e)||1,a=Math.atan2(p.y-e.y,p.x-e.x),v=foes[e.i].speed*dt*(inField(e)?.5:1)
+if(e.elite){advanceElite(e,dt*(e.chill>time?.6:1));continue}
+let d=dist(e)||1,a=Math.atan2(p.y-e.y,p.x-e.x),v=foes[e.i].speed*dt*(e.chill>time?.6:1)*(inField(e)?.5:1)
 if(d>850&&e!==boss){e.x=p.x+415*Math.cos(a);e.y=p.y+415*Math.sin(a);continue}
 if(e.i===0&&d<137&&d>75)v*=1.72
 if(e.i===3&&e.h<e.max)v*=1.8
@@ -192,15 +205,15 @@ if(d>e.r+23){e.x+=v*Math.cos(a);e.y+=v*Math.sin(a)}else if(time>=relay.contact){
 E.sort((a,b)=>dist(a)-dist(b));if(relay.pointer)pointAim(relay.pointer.x,relay.pointer.y)
 if(relay.focus&&(!E.includes(relay.focus)||relay.focus.h<=0))relay.focus=null
 let awake=uses>=5,e=inReach(saria?((guard.strike&&!guard.strike.done?guard.strike.j:guard.combo)===2?135:110):awake?232:174)||E[0]
-if(saria)guardStep(dt,e);else if(sheep)flameStep(dt);else{
+if(stunned()){p.action=null;guard.strike=null}else if(saria)guardStep(dt,e);else if(sheep)flameStep(dt);else{
 advanceAttack()
 if(relay.ultimate>time&&inReach(232)&&charge[2]>=8&&(!p.action||p.action.beat)){relay.ultimate=0;beginAttack(inReach(232),true)}
 if(!relay.dash&&!relay.pose&&!(raid?.stun>time)&&!p.action&&cd<=0&&e&&dist(e)<(awake?232:174)+e.r)beginAttack(e)}
 E=E.filter(e=>e.h>0);F=F.filter(f=>(f.t+=dt)<.63)
-if(p.h<=0&&adjacent(1)!==slot){relay.pose=relay.dash=null;swapTo(adjacent(1));hint(roster[slot]+' 接替作战')}if(p.h<=0)mode='lose';else if(raid)raidStage();else if(!saria&&time>=[15,32,49][level]){mode='pick';joy=null}
+if(p.h<=0&&adjacent(1)!==slot){relay.pose=relay.dash=null;swapTo(adjacent(1));hint(roster[slot]+' 接替作战')}if(p.h<=0)mode='lose';else if(raid)raidStage();
 if(mode==='win'||mode==='lose'){silence();if(voiceEnabled)saySkill(mode==='win'?5:6,true)}
 if(mode!=='run')relay.pointer=relay.pending=null
-if(mode!=='run')sound(mode,mode==='pick'?.20:.24,1,.075)
+if(mode!=='run')sound(mode,.24,1,.075)
 }
 const tilt=.65
 function oval(x,y,w,h,f){g.beginPath();g.ellipse(x,y,w,h,0,0,T);g.fillStyle=f;g.fill()}
@@ -488,7 +501,7 @@ if(e.elite){
 if(e.balance||e.broken>time){box(-w,13,w*2,4,ink);box(-w,13,w*2*(e.broken>time?(e.broken-time)/4:e.balance/100),4,ice)}g.filter='none'
 box(-w,7,w*2,4,ink);box(-w,7,w*2*e.h/e.max,3,e.mark>time?gold:'#ff6250')}
 g.restore()}
-evadeScene()
+drawTeam();evadeScene()
 if(warning()&&warning().kind<3){
  // Keep thin collision boundaries legible across the large sprite.
  const c=warning()
@@ -539,17 +552,16 @@ if(time<until&&!boss){
  else{txt(notice,W/2+1,y+1,16,ink,'center',true);txt(notice,W/2,y,16,gold,'center',true)}
  g.restore()}
 if(joy){dot(joy.x,joy.y,50,'#ffffff50',2);let n=Math.max(1,Math.hypot(joy.dx,joy.dy)/50);dot(joy.x+joy.dx/n,joy.y+joy.dy/n,16,white)}
-relayHUD()
+relayHUD();teamHUD()
 if(mode==='run')return
 buttons=[];box(0,0,W,H,'#080b09ca');let x=W/2-268,y=H/2-205;box(x-2,y-2,540,414,gold);box(x,y,536,410,'#12202c');box(x,y,536,6,gold)
-txt(({pick:'选择收藏品',pause:'作战暂停',win:'作战成功',lose:raid?.expired?'湮灭 · 作战失败':'作战失败'})[mode],W/2,y+65,40,white,'center',true)
-txt(mode==='pick'?'收藏品  /  '+(level+1)+'  ·  本局生效':'生存 '+Math.floor(time)+' 秒     /     击破 '+kills+(saria?'     /     钙质化 '+uses+' 次':sheep?'     /     咏唱 '+uses+' 次':'     /     我无 '+uses+' 次'),W/2,y+119,18,gold,'center')
-function row(j,s,fn){let b=y+158+j*77;box(x+32,b,472,62,'#253741');box(x+32,b,4,62,gold);if(mode==='pick'){let [name,desc]=s.split(/　+/);relic(j,x+37,b+1,60);txt(name,x+108,b+18,19,white,'left',true);txt(desc,x+108,b+44,16,mint)}else txt(s,x+52,b+31,20,white);txt('›',x+469,b+30,30,gold);btn(x+32,b,472,62,fn)}
-if(mode==='pick')['热水壶　　　生命上限 +600，回复 1200','疗养体验卡　攻速 +40%，上限 +60%','香草沙士汽水　每秒补充 1 点技力'].forEach((s,j)=>row(j,s,()=>{if(!j){p.max+=600;p.h=Math.min(p.max,p.h+1200)}else if(j===1)speed=Math.min(1.6,speed+.4);else regen++;sound('take',.17);owned.push(j);level++;mode='run'}))
-else{volumePanel(W/2,y+347);row(0,mode==='pause'?'继续作战':'再次作战',mode==='pause'?pause:practice?rehearsal:start);row(1,'返回首页',()=>mode='home')}}
+txt(({pause:'作战暂停',win:'作战成功',lose:raid?.expired?'湮灭 · 作战失败':'作战失败'})[mode],W/2,y+65,40,white,'center',true)
+txt('生存 '+Math.floor(time)+' 秒     /     击破 '+kills+(saria?'     /     钙质化 '+uses+' 次':sheep?'     /     咏唱 '+uses+' 次':'     /     我无 '+uses+' 次'),W/2,y+119,18,gold,'center')
+function row(j,s,fn){let b=y+158+j*77;box(x+32,b,472,62,'#253741');box(x+32,b,4,62,gold);txt(s,x+52,b+31,20,white);txt('›',x+469,b+30,30,gold);btn(x+32,b,472,62,fn)}
+tile(x+352,y+43,150,40,'贡献统计',()=>{returnMode=mode;mode='report'});volumePanel(W/2,y+347);row(0,mode==='pause'?'继续作战':'再次作战',mode==='pause'?pause:practice?rehearsal:start);row(1,'返回首页',()=>mode='home')}
 let turn=0,regen=0
 function pause(){joy=null;if(relay)relay.pointer=relay.pending=null;if(mode==='run'){silence();mode='pause'}else if(mode==='pause')mode='run'}
-onkeydown=e=>{touchControls=false;if(e.key===' ')e.preventDefault();unlockAudio();if(!e.repeat)relayInput(e.key===' '?'space':e.key.toLowerCase());if(['-','_'].includes(e.key))adjustVolume(-10);if(['+','='].includes(e.key))adjustVolume(10);if(!e.repeat&&e.key.toLowerCase()==="m")toggleSound();keys[e.key.toLowerCase()]=1;if(!e.repeat){if(e.key==='Escape')pause();if(e.key==='Enter'&&mode==='home')start()}}
+onkeydown=e=>{if(['formation','allyDemo','report'].includes(mode)){if(e.key==='Escape')closePage();return}touchControls=false;if(e.key===' ')e.preventDefault();unlockAudio();if(!e.repeat)relayInput(e.key===' '?'space':e.key.toLowerCase());if(['-','_'].includes(e.key))adjustVolume(-10);if(['+','='].includes(e.key))adjustVolume(10);if(!e.repeat&&e.key.toLowerCase()==="m")toggleSound();keys[e.key.toLowerCase()]=1;if(!e.repeat){if(e.key==='Escape')pause();if(e.key==='Enter'&&mode==='home')start()}}
 onkeyup=e=>keys[e.key.toLowerCase()]=0
 onblur=()=>{silence();keys={};if(mode==='run')pause()}
 mouseControls()
@@ -652,10 +664,10 @@ function studio(t){
   txt(i+1,u+bw/32-2,y+245,16,i===frame?ink:white,'center')
   if(m.beats.includes(i))box(u,y+264,bw/16-4,4,tone)
   btn(u,y+224,bw/16,49,()=>{freeze=i;const beat=m.beats.indexOf(i);if(beat>=0)cue(beat)})}
- txt('点击帧号定格   ·   色条标记发力帧',x-bw/2,y+305,16,'#a8c7c7')
+ tile(x-bw/2,y+282,152,46,'协战动作  ›',()=>{mode='allyDemo';still=-1},true)
  box(x+bw/2-147,y+282,147,46,'#263c45');txt(freeze<0?'暂停慢放':'继续慢放',x+bw/2-74,y+305,18,tone,'center')
  btn(x+bw/2-147,y+282,147,46,()=>{if(freeze<0)freeze=frame;else{demoStart=performance.now()/1000-freeze/12;freeze=-1}})}
 let last=0
-function frame(t){buttons=[];if(mode==='home')home(t/1000);else if(mode==='studio')studio(t/1000);else if(mode==='guide')guide(t/1000);else{if(mode==='run')relayFrame(Math.min(.05,(t-last)/1000));battle()}last=t;requestAnimationFrame(frame)}
+function frame(t){buttons=[];if(['formation','allyDemo','report'].includes(mode))teamPage(t);else if(mode==='home')home(t/1000);else if(mode==='studio')studio(t/1000);else if(mode==='guide')guide(t/1000);else{if(mode==='run')relayFrame(Math.min(.05,(t-last)/1000));battle()}last=t;requestAnimationFrame(frame)}
 Promise.all(I.map(i=>i.decode())).then(()=>requestAnimationFrame(frame))
 </script>

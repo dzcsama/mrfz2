@@ -40,7 +40,7 @@ const compassUI=(()=>{
   dot(x,y,r+2,ink);ring(x,y,r,k,2)
   g.save();g.beginPath();g.arc(x,y,r-2,0,T);g.clip()
   box(x-r,y-r,2*r,2*r,'#253843')
-  if(j===2)guardian(x,y+r*1.85,r*2.55,1,time)
+  if(j===2)guardian(x,y+r*1.85,r*2.55,1,time||0)
   if(j===0)g.drawImage(I[0],26,25,44,43,x-r,y-r,r*2,r*2)
   if(j===1)g.drawImage(I[7],14,388,60,51,x-r*1.12,y-r,2.34*r,2*r)
   g.restore()

@@ -2,9 +2,11 @@
 const roster=['重岳','艾雅法拉','塞雷娅'],tones=['#ffcf69','#9be9ff','#8ff2cc']
 let squad,slot,relay,touchControls=false
 const exitDuration=.18,entryDuration=.15
+// One shared kettle (+600 HP), therapy card (+40% speed) and soda at deployment.
+const baseAttack=425,deployHP=[1550,850,2200].map(h=>h+600)
 function initRelay(){
  slot=saria?2:sheep?1:0
- squad=[2635,1743,3400].map((h,i)=>({h,max:h,charge:i===1?[7,2,10]:[0,9,0],uses:0,turn:0,ready:0,buff:0}))
+ squad=deployHP.map((h,i)=>({h,max:h,charge:i===1?[7,2,10]:[0,9,0],uses:0,turn:0,ready:0,buff:0}))
  relay={motion:0,next:1,eliteAt:.8,sequence:0,grunts:0,contact:0,swap:0,dodge:2,recover:0,points:2,refund:0,windowFx:null,freeze:0,shield:0,expiry:0,link:0,chain:0,trail:[],stack:0}
  if(!saria){let {h,max}=p;guardStart();Object.assign(p,{h,max})}
 }
@@ -19,7 +21,7 @@ function swapTo(i){
  let u=squad[i];charge=u.charge;uses=u.uses;turn=u.turn;cd=Math.max(0,u.ready-time);atk=sheep?1.14:1
  Object.assign(p,{h:u.h,max:u.max,action:null,awakenedAt:u.awake})
  guard.strike=null;guard.gait.x=p.x;guard.gait.y=p.y
- relay.swap=time+2;relay.link=0;relay.entry=true;inv=.1
+ relay.swap=time+2;relay.link=0;relay.entry=true;inv=.1;allyEntry()
 }
 function warning(){return raid?raid.cast:relay.cast}
 function remain(c){return c.start+c.duration-time}
@@ -33,6 +35,7 @@ function impulse(d,duration,away){
 function relayInput(key){
  if(mode!=='run')return
  const r=relay,c=warning(),left=c?remain(c):Infinity,valid=c&&!c.lock&&!c.evaded&&insideCast(c)&&left>0
+ if(stunned()&&['r','dodge'].includes(key))return
  if(key==='r'){
   if(saria)return calcify()
   if(uses>=5&&!sheep)return hint('我无 · 自动循环')
@@ -40,7 +43,7 @@ function relayInput(key){
   let e=inReach(sheep?510:232)
   if(!e)return hint('目标不在范围内')
   if(raid?.stun>time||r.dash||r.pose)return hint('动作中')
-  if(sheep){volcano=time+4.5;charge[2]=0;saySkill(2);sound('eruption',.39);fx(p,'火山',gold);cd=0}
+  if(sheep){team.stats[1].casts++;volcano=time+4.5;charge[2]=0;saySkill(2);sound('eruption',.39);fx(p,'火山',gold);cd=0}
   else if(!p.action||p.action.beat)beginAttack(e,true)
   else r.ultimate=time+.45
   return
@@ -98,7 +101,7 @@ function impact(c){
  l.done=true
  const {x,y,a,i}=l,r=relay
  if(i!==slot)return
- l.impact=time;r.pose=l;r.burst=l
+ if(i!==1)battery(true);team.stats[i].casts++;l.impact=time;r.pose=l;r.burst=l
  saySkill(7,false,i)
  l.source=c.e
  if(i===1){
