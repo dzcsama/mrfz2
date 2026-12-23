@@ -11,7 +11,7 @@ function inField(e){
 function calcify(){
  if(!saria||mode!=='run'||guard.sp<24||raid?.stun>time)return
  guard.sp=0;guard.field={x:p.x,y:p.y,end:time+8,tick:time+1}
- uses++;if(voiceEnabled)saySkill(2,true);sound('seal',.25);announce('钙质化  ·  法术易伤 +30%')
+ uses++;saySkill(2);sound('seal',.25);announce('钙质化  ·  法术易伤 +30%')
 }
 function recover(r,i){
  const n=Math.min(p.max-p.h,Math.round(p.max*r))
@@ -240,8 +240,9 @@ function shieldSwing(j,f,size,face,t,cast=0,connected=true,gait=null){
 }
 function medicalFx(i,u){
  if(u<0||u>=1)return
- g.save();g.globalAlpha=Math.min(1,(1-u)*4,u*9)
+ g.save();g.scale(operatorScale,operatorScale);g.globalAlpha=Math.min(1,(1-u)*4,u*9)
  if(i===0){
+  pixelFx("heal",u,0,0,2,.85)
   const y=-104-33*u
   glow(0,y,50,'#65ff89cc')
   for(const [w,c] of [[6,'#22cd65'],[3,'#f4ffdc']]){
@@ -254,7 +255,7 @@ function medicalFx(i,u){
 function repairHelix(t,front){
  if(t<0||t>=1.9)return
  const u=Math.max(0,Math.min(1,(t-.12)/1.65)),amp=Math.sin(pi*u)
- g.save();g.globalAlpha*=Math.max(0,Math.min(1,(t-.12)*5,(1.9-t)*3))
+ g.save();g.scale(operatorScale,operatorScale);g.globalAlpha*=Math.max(0,Math.min(1,(t-.12)*5,(1.9-t)*3))
  const beam=(a,b,c)=>{path([a,b],c+'48',10);path([a,b],c,4);path([a,b],'#ffffff',1)}
  function flash(x,y,r,col){
   glow(x,y,r*2,col+'80')

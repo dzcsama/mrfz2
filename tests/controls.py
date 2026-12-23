@@ -24,7 +24,10 @@ with sync_playwright() as w:
     mouse = page.mouse
     key = page.keyboard.press
     key('q');key('e');key('Space')
-    assert ev('slot===0&&relay.dodge===2')
+    assert ev('slot===1&&relay.dodge===2&&relay.points===2&&relay.arrival&&!relay.pose')
+    key('Space')
+    assert ev('slot===1')
+    ev('setupTest()')
     mouse.click(*ev('aimCenter(second)'))
     assert ev('relay.focus===second&&!joy')
     ev('step(.01);buttons=[];battle()')
@@ -89,6 +92,28 @@ with sync_playwright() as w:
         page.touchscreen.tap(x,y)
         assert ev('relay.dodge===1')
     page.set_viewport_size({'width':1280,'height':720})
+    # Observe actual support audio scheduling, including during a valid warning.
+    ev("""()=>{
+        unlockAudio(); muted=false; voiceEnabled=true
+        window.supportLines=[]
+        const original=AudioBufferSourceNode.prototype.start
+        AudioBufferSourceNode.prototype.start=function(...args){
+            const id=[samples.line7,samples.ram7,samples.guard7].indexOf(this.buffer)
+            if(id>=0)supportLines.push(id)
+            return original.apply(this,args)
+        }
+        setupTest();relayInput(' ')
+        if(slot!==0||supportLines.length)throw Error('No warning')
+        relayInput('swap')
+        if(slot===0||supportLines.length)throw Error('Normal swap')
+        setupTest();relay.cast=prepare(second,3);relay.cast.duration=.4
+        relayInput(' ');relayInput('3')
+        for(let i=0;i<45;i++)step(.01)
+        if(slot!==2||relay.burst||supportLines.length)throw Error('Cancelled assist')
+    }""")
+    ev('setupTest();relay.pick=2;relay.points=0')
+    key('Space')
+    assert ev('slot===2&&relay.points===0&&relay.arrival&&!relay.pose&&!supportLines.length')
     for src in range(3):
         for dst in range(3):
             if src == dst:
@@ -97,11 +122,13 @@ with sync_playwright() as w:
                 ev("""([src,dst])=>{
                     setupTest()
                     if(src)swapTo(src)
+                    supportLines.length=0
                     relay.swap=0;relay.pick=dst
                     relay.cast=prepare(second,3);relay.cast.duration=.24
                 }""",[src,dst])
                 key('Space' if support else str(dst+1))
                 assert ev('slot')==dst
+                assert ev('supportLines.length')==0
                 assert ev('relay.departure.i')==src
                 assert ev('!!relay.arrival')!=support
                 assert ev('!!relay.pose')==support
@@ -111,6 +138,7 @@ with sync_playwright() as w:
                 else:
                     assert ev('relay.departure')==departure
                 ev('for(let i=0;i<31;i++){step(.01);buttons=[];battle()}')
+                assert ev('supportLines.slice()')==([dst] if support else [])
                 assert ev('!relay.departure&&!relay.arrival')
                 if support:
                     assert ev('relay.burst.i')==dst
@@ -138,10 +166,15 @@ with sync_playwright() as w:
        setupTest();keys.d=1;relay.pick=1
        relay.cast=prepare(second,3);relay.cast.duration=.04
        relayInput(' ');keys.d=0
-       for(let j=0;j<19;j++)step(.01)
+       for(let j=0;j<19;j++){step(.01);if(relay.burst&&j===3)window.lockedX=second.x}
     }""")
     assert ev('Math.abs(p.x+96)<.01 && !relay.dash && !relay.burst.resolved && relay.burst.x===0')
-    ev('second.x=500;first.x=150;for(let j=0;j<22;j++)step(.01)')
+    ev("""()=>{
+       const b=relay.burst
+       if(!Number.isFinite(window.lockedX)||Math.abs(b.landing.x-window.lockedX)>1)throw Error('Incorrect landing position')
+       second.x=500;first.x=b.landing.x+120
+       for(let j=0;j<22;j++)step(.01)
+    }""")
     assert ev('relay.burst.resolved && second.h===second.max && first.h<first.max')
     ev('setupTest();relayInput("dodge");relayFrame(.04)')
     assert ev('!relay.windowFx&&time===.04')
@@ -173,15 +206,28 @@ with sync_playwright() as w:
     assert ev('relay.entryRipple.age>.25 && relay.entryRipple.x===0 && relay.windowFx.assist')
     ev('for(let j=0;j<4;j++)relayFrame(.02);battle()')
     assert ev('!relay.entryRipple && relay.windowFx.assist')
-    # The world is still slowed as the staff reaches frame 7 and the rune detonates.
+    # The world is still slowed as the staff reaches frame 7 and the lamb lands.
     ev('for(let j=0;j<4;j++)relayFrame(.02);battle()')
     assert ev('relay.windowFx && relay.burst.release && !relay.burst.resolved')
     ev('for(let j=0;j<3;j++)relayFrame(.02);battle()')
     assert ev('relay.windowFx && relay.burst.resolved && time-relay.burst.impact<.06')
     ev('for(let j=0;j<7;j++)relayFrame(.02);battle()')
     assert ev('!relay.pose && !relay.windowFx')
+    ev("""()=>{
+      for(const sign of [-1,1]){
+        setupTest();swapTo(2)
+        first.x=90*sign;second.x=120*sign
+        const b={i:2,targets:[first,second],strike:time,source:second}
+        counterHit(b)
+        if(b.shards.length!==2||b.shards.some(h=>Math.sign(Math.cos(h.angle))!==sign||h.x*sign<60))throw Error('Crystal direction')
+        entryBurst(b,.1)
+        const miss={i:2,targets:[],strike:time}
+        counterHit(miss);entryBurst(miss,.1)
+        if(miss.shards?.length)throw Error('Shards on miss')
+      }
+    }""")
     print('Normal, perfect and assist timing passed')
-    print('Late support, leap direction and rune detonation passed')
+    print('Late support, slide direction and locked lava impact passed')
     print('Six pairs, both entry modes, studio frames and immediate dodge passed')
     assert not errors,errors
     print('HUD charges, recovery clocks and five viewport sizes passed')

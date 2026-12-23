@@ -205,19 +205,22 @@ function toggleVoice(){
  if(!voiceEnabled&&speaking)speaking.stop()
  try{localStorage.setItem('forest.cnVoice',voiceEnabled?'on':'off')}catch{}
 }
-function saySkill(i,preview=false){
+function saySkill(i,preview=false,assistSlot=null){
  if(!audio||(!preview&&!voiceEnabled)||muted||document.hidden||i==null)return
- if(!preview&&i!==3&&(time<nextLine||speaking))return
+ const support=assistSlot!==null
+ if(!preview&&!support&&i!==3&&(time<nextLine||speaking))return
  if(speaking)speaking.stop()
  const s=audio.createBufferSource(),g=audio.createGain()
- s.buffer=(!saria&&!sheep&&importedLines[i])||samples[(saria?'guard':sheep?'ram':'line')+i]
+ s.buffer=support?samples[["line7","ram7","guard7"][assistSlot]]:(!saria&&!sheep&&importedLines[i])||samples[(saria?'guard':sheep?'ram':'line')+i]
  speechGain=g;g.gain.value=.0074*voicePct
  s.connect(g).connect(master)
  voices.add(s)
  speaking=s
  s.onended=()=>{voices.delete(s);if(speaking===s)speaking=null}
- if(!preview)nextLine=time+Math.max(5,s.buffer.duration+1.35)
- s.start()
+ // Leave the initial transient of the parry or dodge audible.
+ const delay=support?.12:0
+ if(!preview)nextLine=Math.max(nextLine,time+Math.max(support||i>=3?5:12,s.buffer.duration+delay+1.35))
+ s.start(audio.currentTime+delay)
 }
 function importLine(i){
  const input=document.createElement('input')

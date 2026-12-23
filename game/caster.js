@@ -25,7 +25,10 @@ function spark(x,y,r,t){
  facet(0,.14,.32,.58,'#fffcdc')
  g.restore()
 }
-const staffTips=@staffTips
+// Match the idle crown height above the foot anchor across all three rigs.
+const operatorScale=Math.round(136*.85)/136, fighterSize=192*operatorScale, bodyHeight=fighterSize*68/96
+const casterSize=bodyHeight*96/82, guardSize=Math.round(bodyHeight*100/99)
+const staffTips=(@staffTips).map(row=>row.map(point=>point.map(v=>v*casterSize/192)))
 function chantRings(x,y,t,r){
  g.save();g.translate(x,y)
  for(const sign of [-1,1]){
@@ -57,7 +60,7 @@ function magicPose(row,frame,dir,t,stride=null){
   }
   dot(0,0,78,'#ff803d',3);g.restore()
  }
- ram(row,i,0,0,192,1,stride)
+ ram(row,i,0,0,casterSize,1,stride)
  if(row<4&&i>=5&&i<=10){
   const trail=staffTips[row].slice(i-3,i+1)
   for(let j=1;j<trail.length;j++){
@@ -128,8 +131,10 @@ function fireImpact(x,y,r,u,seed=0){
   const side=j-(count-1)/2,q=Math.max(0,u-.045*Math.abs(side))
   const height=(blast?128:hot?88+16*Math.sin(seed*4+j):49)*(1-.21*Math.abs(side))*(.36+.72*Math.sin(pi*Math.sqrt(q)))
   const dx=side*r*1.43/count
+  if(side===0)continue
   plume(dx,-(j%2)*7,(blast?24:hot?16:12)*(1-.32*u),height,dx*.26+Math.sin(seed+j*4+u*9)*9)
  }
+ pixelFx("blast",u,0,0,blast?1.55:hot?.94:.63,blast?.94:.8)
  for(let j=0;j<(blast?26:9);j++){
   const a=seed+j*2.4,d=r*(.25+.75*Math.sqrt(u))
   const px=d*Math.cos(a),py=d*tilt*Math.sin(a)-Math.sin(pi*u)*(30+r*(j%5)/5)-12

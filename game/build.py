@@ -353,6 +353,12 @@ for i,n in enumerate([25,27,26,28,19,30,32]):
  clip=next(pathlib.Path('../6星干员资料/塞雷娅-中文配音/默认').glob(f'CN_{n:03d}-*.mp3'))
  raw=subprocess.check_output(['ffmpeg','-loglevel','error','-i',str(clip),'-ac','1','-ar','32000','-f','s16le','-'])
  bank['guard'+str(i)]=base64.b64encode(raw).decode()
+# Cut after the long pause before 再去练练吧. Keep the other two takes intact.
+for op,num,offset,key in [('重岳',25,2.94,'line7'),('艾雅法拉',28,0,'ram7'),('塞雷娅',21,0,'guard7')]:
+ clip=next(pathlib.Path('../6星干员资料').glob(f'{op}-中文配音/默认/CN_{num:03d}-*.mp3'))
+ raw=subprocess.check_output(['ffmpeg','-loglevel','error','-i',str(clip),'-ss',str(offset),
+  '-af','dynaudnorm=f=50:g=3:p=0.85:m=2','-ac','1','-ar','32000','-f','s16le','-'])
+ bank[key]=base64.b64encode(raw).decode()
 s=open('main.html').read().replace('@saria',open('saria.js').read()).replace('@caster',open('caster.js').read()).replace('@encounter',open('encounter.js').read()).replace('@hud',open('hud.js').read()).replace('@assist',open('assist.js').read()).replace('@boss',open('boss.js').read()).replace('@audio',open('audio.js').read().replace('@samples',json.dumps(bank)))
 import hound,eyja
 s=s.replace("@staffTips",json.dumps(eyja.anchors()))
@@ -360,5 +366,9 @@ import skill_art
 skills=skill_art.atlas()
 skills.save('skill-icons.png')
 for i,m in enumerate([atlas,floor,tree,lamp,sky,attack,hound.atlas(),eyja.atlas(),skills]):s=s.replace('@'+str(i),data(m))
+for name in ('hit-spark','small-explosion','shield-block','heal'):
+ s=s.replace('@'+name,data(Image.open('pixelfx/'+name+'.png')))
+s=s.replace('@waveParry',data(Image.open('wave-parry.png')))
+s=s.replace('@fxLicense',open('pixelfx/LICENSE.txt').read())
 open('../黑流树海.html','w').write(s)
 atlas.save('sprites.png')

@@ -64,6 +64,9 @@ function relayInput(key){
   }
   return
  }
+ // Only the physical space bar doubles as swap. A buffered or touch assist
+ // must never turn into a swap when its warning expires.
+ if(key==='space')key=valid&&left<=.43001?' ':'swap'
  const support=key===' '
  if(!support&&key!=='swap'&&!['1','2','3'].includes(key))return
  const i=support||key==='swap'?selected():Number(key)-1
@@ -88,7 +91,7 @@ function relayInput(key){
   r.entryRipple={age:0,x:p.x,y:p.y}
   r.dash={start:time,duration:leapTime,d:96,x:-Math.cos(a),y:-Math.sin(a),done:0,leap:true}
  }
- hint(['沉肩架拳','后跃留印','举盾迎击'][i],tones[i])
+ hint(['沉肩架拳','后滑留替身','举盾迎击'][i],tones[i])
 }
 function impact(c){
  let l=c.lock;if(!l||l.done)return
@@ -96,8 +99,13 @@ function impact(c){
  const {x,y,a,i}=l,r=relay
  if(i!==slot)return
  l.impact=time;r.pose=l;r.burst=l
+ saySkill(7,false,i)
  l.source=c.e
- if(i===1)l.cast=Math.max(r.motion,l.jumpAt+leapTime)
+ if(i===1){
+  l.cast=Math.max(r.motion,l.jumpAt+leapTime)
+  l.landing={x:c.e.x,y:c.e.y}
+  l.launch=r.motion+.035
+ }
  l.strike=i===1?l.cast+igniteTime:time+counterBeat
  l.targets=i===1?[]:E.filter(e=>{
   const dx=e.x-x,dy=e.y-y,d=Math.hypot(dx,dy)
@@ -105,7 +113,7 @@ function impact(c){
    dx*Math.cos(a)+dy*Math.sin(a)>=d*Math.cos((i?75:60)*pi/180)
  })
  if(i===1){
-  evadeWindow(true);evadeChime();hint('回避成功 · 火印已布下',ice)
+  evadeWindow(true);evadeChime();hint('回避成功 · 替身起跳',ice)
  }else{
   r.freeze=i===2?.052:.04;shake=i===2?.36:.28;clang()
   hint('招架成功  ·  '+l.ms+' ms',gold)
@@ -120,12 +128,19 @@ function counterHit(l){
  const {i}=l,r=relay
  if(i!==slot)return
  if(i===1){
-  l.targets=E.filter(e=>e.h>0&&Math.hypot(e.x-l.x,e.y-l.y)<=165+e.r)
+  l.targets=E.filter(e=>e.h>0&&Math.hypot(e.x-l.landing.x,e.y-l.landing.y)<=165+e.r)
   sound('eruption',.24,1.14)
  }else sound('slam',.23,i===2?.8:1.14)
  let n=0
  for(const e of l.targets){
   if(e.h<=0||!E.includes(e))continue
+  if(i===2){
+   // Freeze projected contact coordinates before damage can remove the target.
+   const angle=Math.atan2((e.y-p.y)*tilt,e.x-p.x)
+   const reach=Math.min(17,e.r*.45)
+   l.shards??=[]
+   l.shards.push({x:e.x-reach*Math.cos(angle),y:e.y*tilt-Math.min(72,foes[e.i].size*.37)-reach*Math.sin(angle),angle})
+  }
   n++;hit(e,[3.2,2.6,2.4*.8*(1+.04*guard.stack)][i],false)
   if(!i&&e===l.source)e.mark=time+2.5
   if((e.i===2||e.elite)&&!(e.broken>time)){
@@ -138,7 +153,7 @@ function counterHit(l){
    }
   }
  }
- hint(['招架反击','回避支援','盾反 +'+r.shield][i]+'  ·  '+l.ms+' ms  ·  '+(n?'命中 '+n:i===1?'火印落空':'格挡成功，反击落空'),tones[i])
+ hint(['招架反击','回避支援','盾反 +'+r.shield][i]+'  ·  '+l.ms+' ms  ·  '+(n?'命中 '+n:i===1?'坠击落空':'格挡成功，反击落空'),tones[i])
 }
 function relayStep(dt,motionDt=dt){
  let r=relay
@@ -263,10 +278,10 @@ function entryBody(i,face,u,slide,clock=time){
  if(i===2){
   let pose=slide?[-6,8,-.18,30,52,-.36,.86]:[-6+19*snap,7-5*pulse,-.14+.42*snap,36+30*snap,52+6*snap,-.28+.45*snap,1.1]
   if(!slide)pose=pose.map((v,j)=>v+(shieldNeutral[j]-v)*ease(Math.max(0,(u-.55)/.45)))
-  shieldPose(0,0,108,clock,pose,face,null,snap,0)
+  shieldPose(0,0,guardSize,clock,pose,face,null,snap,0)
  }else if(i===1){
   // Keep the boots planted as the upper body tucks and the staff sweeps low.
-  g.scale(face,1)
+  g.scale(face*casterSize/192,casterSize/192)
   for(let j=0;j<3;j++)facet((j*22-18)*pulse,-4-j*6,33*pulse,1.8,'#b1ecf7')
   const frame=Math.round(u*15)
   g.drawImage(I[7],frame*96,960,96,96,-88,-174,192,192)
@@ -302,14 +317,14 @@ function switchBody(i,face,u,out){
  g.translate(0,-lift)
  if(i===0){
   g.rotate(face*(out?-.19:.23)*arc)
-  sprite(17,Math.floor((out?1-u:u)*8),0,6*arc,192,face)
+  sprite(17,Math.floor((out?1-u:u)*8),0,6*arc,fighterSize,face)
  }else if(i===1){
   g.rotate(face*(out?-.19:.15)*arc)
-  ram(5,15*u,0,0,192,face,15*(out?1-u:u))
+  ram(5,15*u,0,0,casterSize,face,15*(out?1-u:u))
  }else{
   const brace=[-6,6,-.14,31,51,-.32,.87],weight=out?arc:1-ease((u-.48)/.52)
   const pose=shieldNeutral.map((v,j)=>v+(brace[j]-v)*weight)
-  shieldPose(0,0,108,u*exitDuration,pose,face,{weight:arc,phase:out?1-u:u})
+  shieldPose(0,0,guardSize,u*exitDuration,pose,face,{weight:arc,phase:out?1-u:u})
  }
  g.restore()
 }
@@ -322,21 +337,71 @@ function drawDeparture(){
 }
 // Frame 8 catches the blow. Frame 15 joins the existing counter pose.
 const braceTime=.14, counterBeat=braceTime+.068
-function braceBody(i,face,f){
- if(!i)return drawAttack(7,Math.round(f),face)
- const frames=[[0,shieldNeutral],[8,[1,4,.08,46,49,.03,1.18]],
-  [10,[-12,13,-.29,29,56,-.31,1.23]],[13,[5,-2,.22,37,26,.56,1.05]],
-  [15,[-6,7,-.14,36,52,-.28,1.1]]]
- const j=frames.findIndex(([at],n)=>n&&at>=f)
- const [a,from]=frames[j-1],[b,to]=frames[j]
- shieldPose(0,0,108,0,from.map((v,k)=>v+(to[k]-v)*ease((f-a)/(b-a))),face)
+const crystalBlue='#73edff',crystalWhite='#fffee5'
+function crystalShard(x,y,r,a){
+  g.save();g.translate(x,y);g.rotate(a)
+  path([[-r,0],[0,-r*.27],[r,0],[0,r*.27]],crystalBlue)
+  path([[-r,0],[0,-r*.27],[r,0]],crystalWhite)
+  g.restore()
+ }
+
+// Frames 15 and 29 coincide with the block and the damage event.
+function crystalPunch(face,t){
+ const k=t-29,c=crystalBlue,w=crystalWhite
+ const idle=shieldNeutral,block=[4,4,.09,43,54,.03,1.08],low=[-8,10,-.19,24,63,-.27,1.18]
+ const poses=[[0,idle],[6,idle],[12,block],[15,block],[18,low],
+[22,[-7,6,-.2,5,68,-.32,1]],[26,[-9,5,-.27,-17,67,.18,.92]],[29,[11,4,.26,-10,67,.29,.84]],[34,[9,4,.22,-8,67,.24,.9]],[39,[1,3,.08,7,65,.11,1]] ,[43,[1,3,.05,30,60,-.14,1]],[51,idle],[59,idle]]
+ const j=poses.findIndex(e=>e[0]>=t),[a,p]=poses[Math.max(0,j-1)],[b,q]=poses[j],u=(t-a)/(b-a||1),s=u*u*(3-2*u)
+ const pose=p.map((z,i)=>z+(q[i]-z)*s)
+ g.save();g.scale(face,1)
+ g.translate(26*Math.max(0,Math.min(1,(k+4)/4,(50-t)/14)),0)
+ shieldPose(0,0,guardSize,t/25,pose,1,{weight:Math.max(0,1-Math.abs(k+2)/5),phase:.24,ux:1})
+ if(k>=-9&&k<12){
+  let r=Math.min(1,(k+9)/4,(12-k)/4),f=Math.max(0,Math.min(1,(k+3)/3,(9-k)/4))
+  let X=14+64*f,Y=-43-13*f
+  g.save();g.globalAlpha=r
+  let arm=[[pose[0]+9,-46],[X*.52,-30-19*f],[X,Y]]
+  path(arm,'#161729',17);path(arm,'#59627a',12);path(arm,'#defaff',5)
+  g.save();g.translate(X,Y)
+   for(let j=-1;j<=1;j++)crystalShard(-6,8*j,17+7*f,j*.16)
+  box(-3,-11,16,22,'#193447');box(-1,-9,12,18,w)
+  for(let j=-1;j<=1;j++)box(3,5*j,9,3,c)
+  g.restore();g.restore()
+ }
+ g.restore()
+}
+function shatterAt(x,y,angle,k,scale=1){
+ const c=crystalBlue,w=crystalWhite
+ if(k<0||k>=20)return
+  const q=Math.max(0,k-2)
+  g.save();g.translate(x,y);g.rotate(angle);g.scale(scale,scale)
+  pixelFx('spark',k/12,0,0,1.1)
+  for(let j=0;j<17;j++){
+   let a=j*2.4,h=20+j*17%24,age=Math.max(0,q-j%3),z=age*(6+j*11%8)*.85
+   g.save();g.translate(z,(j%9-4)*age*1.22-3*age);g.rotate(-angle);g.translate(0,.18*age*age)
+   g.rotate(a+age*.14*(j%2?1:-1))
+   g.globalAlpha=Math.max(0,Math.min(1,(19-k)/5))
+   let f=Math.max(.06,1-age*.065)
+   g.scale(f,f)
+   path([[4,0],[h,-5],[h*.78,6]],j%2?'#80dbffaa':'#bbfbff55')
+   path([[2,0],[h*.54,-3],[h*.65,1],[h,-5]],j%2?w:c,1.5)
+   path([[h,-5],[h*.78,6]],c,2);g.restore()
+  }
+  for(let j=0;j<14;j++){
+   let z=k*(5+j%7),y=k*((j*7%13)-7)*.75+k*k*.13
+   crystalShard(z,y,Math.max(0,10-k*.58),Math.atan2(y,z))
+  }
+  g.restore()
 }
 // Match the previous peak level without changing the selected take’s pitch.
 function evadeChime(){sound('evadeAssist',1.95)}
 function clang(){sound('parryOK',2.2)}
-function deflection(face,u){
+function deflection(face,u,op){
  if(u<0||u>=1)return
- g.save();g.scale(face,1);g.translate(48,-65)
+ g.save();g.scale(face*operatorScale,operatorScale)
+ if(op===2)pixelFx("shield",u,18,-14,2.35)
+ else pixelFx("spark",u,48,-65,1.6)
+ g.translate(48,-65)
  g.globalAlpha*=1-u*u
  glow(0,0,70,'#ffb430a0')
  const k=1-ease(u*1.7)
@@ -354,6 +419,13 @@ function deflection(face,u){
 function parryRecoil(e){
  const b=relay.burst
  if(!b||b.i===1||b.source!==e)return
+ if(b.i===2){
+  if(!b.resolved||!b.targets.includes(e))return
+  const age=time-b.strike,recoil=ease(age/.08)*(1-ease((age-.08)/.24))
+  g.translate(30*Math.cos(b.a)*recoil,(30*Math.sin(b.a)*tilt-10)*recoil)
+  g.rotate((Math.cos(b.a)<0?-1:1)*.22*recoil)
+  return
+ }
  const t=time-b.impact
  if(t<0||t>.38)return
  const lift=ease((t-.035)/.12)*(1-ease((t-.16)/.22))
@@ -365,21 +437,22 @@ function supportReady(i,face,u){
  const k=1-ease(u)
  g.save()
  g.translate(-face*k*(i===2?32:48),k*10)
- if(i===1)entryBody(1,face,0,false)
- else braceBody(i,face,8*u)
+ if(i===0)waveParry(face,15*u)
+ else if(i===1)entryBody(1,face,0,false)
+ else crystalPunch(face,15*u)
  g.restore()
 }
-// The rune stays where the swap happened, even on a last-frame dodge.
+// The decoy starts at the swap point and lands at the locked attack position.
 const leapTime=.18, igniteTime=.22, castTime=.34
 function leapBody(face,u){
  const arc=4*u*(1-u)
- g.save();g.translate(0,-66*arc)
+ g.save();g.translate(0,-7*arc)
  for(let j=0;j<12;j++){
   const a=j*T/12+u*2
   facet(78*Math.cos(a),-56+70*Math.sin(a),3*arc,(j%3+2)*3*arc,j%2?'#ff9846':'#fff0af')
  }
- g.rotate(-face*.29*arc)
- ram(9,Math.round(15*u),0,0,192,face,15*u)
+ g.rotate(face*.24*arc)
+ ram(8,Math.round(15*u),0,0,casterSize,face,15*u)
  g.restore()
 }
 function brandCircle(x,y,age){
@@ -391,28 +464,65 @@ function brandCircle(x,y,age){
  }
  g.restore()
 }
-function brandBolt(x,y,tx,ty,u,clock){
- const [sx,sy]=staffTips[2][7]
- fireFlight(x+(tx<x?-sx:sx),y+sy,tx,ty-9,19,u,false,true,clock)
+    function lamb(X,Y,size,rot,squash=1){
+     g.save();g.translate(X,Y);g.rotate(rot);g.scale(size/squash,size*squash)
+     glow(0,0,42,'#ff702966')
+     for(let j of [-1,1]){box(j*10-3,12,6,13,'#542938');dot(j*18,-8,10,'#f89457')}
+     for(let j=0;j<10;j++)dot(17*Math.cos(j*T/10),13*Math.sin(j*T/10),10,'#ffdfce')
+     dot(4,0,18,'#fff2d5');dot(9,1,13,'#573441')
+     dot(15,0,2.6,'#fffaba');dot(20,6,1.5,'#ff9977')
+     for(let j=0;j<13;j++)dot(-4+j*.85*Math.cos(j*.58),-4+j*.85*Math.sin(j*.58),3.1,j%3?'#ffad5a':'#ffca75')
+     g.restore()
+    }
+
+function meteorLamb(x,y,tx,ty,q,size){
+ const arc=Math.sin(pi*q),X=x+(tx-x)*q,Y=y+(ty-y)*q-25-102*arc
+ g.save();g.translate(X,Y);g.scale(tx<x?-1:1,1)
+ if(q>.52)for(let j=-2;j<=2;j++){
+  path([[j*10,0],[j*10-15,-52+j*5],[j*10+10,0]],j%2?'#ffce46':'#fc6645')
+ }
+ if(q>0)for(let j=0;j<9;j++)facet(-32+6*j,26*Math.sin(j+q*14),3,5,'#ffb864')
+ lamb(0,0,size*(1+.48*arc),q*T,1-.24*Math.sin(pi*Math.min(1,q*6)))
+ g.restore()
+}
+function lavaBurst(x,y,u){
+ g.save();g.translate(x,y)
+ g.save();g.scale(1,tilt);dot(0,0,20+145*Math.sqrt(u),'#ff7747',Math.max(.1,7*(1-u)));g.restore()
+ for(let j=-2;j<=2;j++)plume(22*j,0,18,(113-26*Math.abs(j))*Math.sin(pi*Math.sqrt(u)),j*10)
+ pixelFx('blast',u,0,-8,1.1)
+ pixelFx('spark',u*1.4,0,-47,1.25)
+ for(let j=0;j<16;j++){
+  const a=j*2.4,r=(1-Math.exp(-u*4))*(35+j*4)
+  facet(r*Math.cos(a),-42+r*Math.sin(a)*.69-32*u,4*(1-u),9*(1-u),'#ffb864')
+ }
+ g.restore()
 }
 function brandArt(){
  const b=relay.pose?.i===1?relay.pose:relay.burst
  if(!b||b.i!==1||b.resolved)return
- brandCircle(b.x,b.y*tilt,relay.motion-b.jumpAt)
- if(b.release)brandBolt(b.release.x,b.release.y,b.x,b.y*tilt,
-  Math.min(1,(relay.motion-b.cast-.15)/(igniteTime-.15)),relay.motion)
+ const age=relay.motion-b.jumpAt,land=b.landing||b
+ const q=b.done?Math.max(0,Math.min(1,(relay.motion-b.launch)/(b.strike-b.launch))):0
+ brandCircle(land.x,land.y*tilt,age)
+ meteorLamb(b.x,b.y*tilt,land.x,land.y*tilt,q,Math.min(1,age/.07))
 }
 function previewBrand(frame){
- const u=Math.min(1,frame/6),x=48-96*ease(u),age=(frame-6)*.044
+ const u=Math.min(1,frame/6),x=8-96*ease(u),age=(frame-6)*.044
  g.save();g.scale(.72,.72)
- entryRing(48,-36,frame*.03/rippleDuration,132)
- if(frame<11)brandCircle(48,0,frame*.03)
+ entryRing(8,-36,frame*.03/rippleDuration,132)
+ if(frame<11){
+  brandCircle(104,0,frame*.03)
+  meteorLamb(8,0,104,0,Math.max(0,(frame-5)/6),Math.min(1,frame/2))
+ }else lavaBurst(104,0,(frame-11)/5)
  g.save();g.translate(x,0)
  if(frame<6)leapBody(1,u)
- else magicPose(2,Math.min(15,Math.round(age/castTime*15)),1,age)
- g.restore()
- if(frame>=10&&frame<11)brandBolt(x,0,48,0,.5,age)
- if(frame>=11)fireImpact(48,0,165,(frame-11)/5,2)
+ else magicPose(1,Math.min(15,Math.round(age/castTime*15)),1,age)
+ g.restore();g.restore()
+}
+// Contact at 15, punch at 31, ten wave frames (31–40), guard at 53.
+function waveParry(face,frame){
+ const n=Math.min(53,Math.max(0,Math.floor(frame))),scale=2*operatorScale
+ g.save();g.scale(face*scale,scale);g.imageSmoothingEnabled=false
+ g.drawImage(I[13],n%8*272,Math.floor(n/8)*152,272,152,-97,-128,272,152)
  g.restore()
 }
 function entryDraw(){
@@ -430,20 +540,27 @@ function entryDraw(){
  if(d?.leap){leapBody(p.face,d.phase||0);return true}
  if(m?.i===1&&!d){
   if(!m.done)magicPose(4,(r.motion*9)%16,p.face,r.motion)
-  else magicPose(2,Math.min(15,Math.round(Math.max(0,r.motion-m.cast)/castTime*15)),Math.cos(m.a)<0?-1:1,r.motion)
+  else magicPose(1,Math.min(15,Math.round(Math.max(0,r.motion-m.cast)/castTime*15)),Math.cos(m.a)<0?-1:1,r.motion)
+  return true
+ }
+ if(m?.i===0&&!d){
+  const face=Math.cos(m.a)<0?-1:1
+  if(!m.done)supportReady(0,face,Math.min(1,(time-m.start)/Math.max(.001,m.impact-m.start)))
+  else {
+   const age=time-m.strike
+   waveParry(face,age<0?31+16*age/counterBeat:
+    age<.18?31+10*age/.18:41+12*(age-.18)/(.34+braceTime-counterBeat-.18))
+  }
   return true
  }
  if(m&&!d&&!m.done){
   supportReady(slot,Math.cos(m.a)<0?-1:1,Math.min(1,(time-m.start)/Math.max(.001,m.impact-m.start)))
   return true
  }
- const elapsed=m?time-m.impact-(m.i===1?0:braceTime):0
- if(m&&!d&&elapsed<0){
-  braceBody(m.i,Math.cos(m.a)<0?-1:1,8+7*(1+elapsed/braceTime))
-  return true
- }
- const u=d?(d.phase||0):Math.max(0,Math.min(1,elapsed/.34))
- entryBody(slot,m?Math.cos(m.a)<0?-1:1:p.face,u,!!d)
+ if(m&&!d){
+  const age=time-m.strike
+  crystalPunch(Math.cos(m.a)<0?-1:1,age<0?29+14*age/counterBeat:29+22*age/(.34+braceTime-counterBeat))
+ }else entryBody(slot,m?Math.cos(m.a)<0?-1:1:p.face,d.phase||0,true)
  return true
 }
 function relayArt(){
@@ -458,31 +575,25 @@ function relayArt(){
   let f=r.trail[j];g.save();g.translate(f.x,f.y*tilt);g.globalAlpha=.29*(1-(r.motion-f.t)/.17)
   if(f.i===1){
    g.globalAlpha*=2
-   if(f.leap!=null)spark(0,-38-52*Math.sin(pi*f.leap),7,time)
+   if(f.leap!=null)spark(0,-38-7*Math.sin(pi*f.leap),7,time)
    else facet(0,-6,24,2,ice)
   }else entryBody(f.i,f.face,.42,true)
   g.restore()
  }
- if(saria&&r.shield){glow(p.x,p.y*tilt-48,90,'#64efd850');dot(p.x,p.y*tilt-48,63,ice,2)}
+ if(saria&&r.shield){glow(p.x,p.y*tilt-48*operatorScale,90*operatorScale,'#64efd850');dot(p.x,p.y*tilt-48*operatorScale,63*operatorScale,ice,2)}
  if(b&&b.i!==1&&time-b.impact<.21){
   g.save();g.translate(b.x,b.y*tilt)
-  deflection(Math.cos(b.a)<0?-1:1,(time-b.impact)/.21);g.restore()
+  deflection(Math.cos(b.a)<0?-1:1,(time-b.impact)/.21,b.i);g.restore()
  }
- if(b&&b.resolved)entryBurst(b,Math.max(0,burstAge(b))/.5)
+ if(b&&b.i!==0&&b.resolved)entryBurst(b,Math.max(0,burstAge(b))/.5)
 }
 function entryBurst(b,u){
- let k=tones[b.i],s=1-(1-u)**3
- g.save();g.translate(b.x,b.y*tilt);g.globalAlpha=1-u
- if(b.i===1){
-  fireImpact(0,0,165,u,2)
- }else{
-  g.translate(0,-52);g.rotate(Math.atan2(Math.sin(b.a)*tilt,Math.cos(b.a)))
-  glow(58,0,110,k+'99')
-  for(let j=0;j<3;j++)dot(0,0,45+90*s+j*9,j===1?white:k,6-j,-1.05,1.05)
-  g.translate(56,0)
-  for(let j=0;j<18;j++){g.rotate(2.4);let d=(50+j*6)*s;path([[d,0],[d+32,2],[d,4]],j%2?white:k)}
+ if(b.i===2){
+  const hits=b.shards||[]
+  hits.forEach((h,j)=>shatterAt(h.x,h.y,h.angle,u*25,j===0?1:.62))
+ }else if(b.i===1){
+  lavaBurst(b.landing.x,b.landing.y*tilt,u)
  }
- g.restore()
 }
 // 04 · the star follows the attacker, the two faint arcs follow the player.
 function starCue(c,ready){
@@ -520,10 +631,10 @@ function previewEntry(i,frame,dodge){
  if(!dodge){
   g.save();g.scale(.84,.84)
   if(frame<5)supportReady(i,1,frame/5)
-  else if(frame<9)braceBody(i,1,8+(frame-5)*7/4)
-  else entryBody(i,1,(frame-9)/6,false,frame/12)
-  deflection(1,(frame-5)/5)
-  if(frame>=10)entryBurst({x:0,y:0,i,a:0},(frame-10)/6)
+  else if(!i)waveParry(1,frame<10?15+(frame-5)*16/5:frame<13?31+(frame-10)*10/3:41+(frame-13)*6)
+  else crystalPunch(1,frame<10?15+(frame-5)*2.8:29+(frame-10)*4.4)
+  deflection(1,(frame-5)/5,i)
+  if(i===2&&frame>=10)shatterAt(113,-56,0,(frame-10)*4.4)
   g.restore();return
  }
  const u=Math.min(1,frame/12),offset=[96,128,84][i]

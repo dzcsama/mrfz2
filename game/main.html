@@ -1,7 +1,7 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>黑流树海 · 三干员轮换 | v0.19.2</title>
+<!doctype html><!-- @fxLicense --><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>黑流树海 · 三干员轮换 | v0.19.2</title>
 <style>*{margin:0;touch-action:none}body{background:#181916;overflow:hidden}canvas{display:block;cursor:crosshair}</style><canvas></canvas>
 <script>
-const c=document.querySelector('canvas'),screen=c.getContext('2d'),layer=document.createElement('canvas');let g=screen;const I=['@0','@1','@2','@3','@4','@5','@6','@7','@8'].map(src=>Object.assign(new Image,{src})),pi=Math.PI,T=2*pi,R=Math.random,ink='#21201b',red='#ae3623',gold='#f8c663',paper='#f5edd8',white='#fffbea'
+const c=document.querySelector('canvas'),screen=c.getContext('2d'),layer=document.createElement('canvas');let g=screen;const I=['@0','@1','@2','@3','@4','@5','@6','@7','@8','@hit-spark','@small-explosion','@shield-block','@heal','@waveParry'].map(src=>Object.assign(new Image,{src})),pi=Math.PI,T=2*pi,R=Math.random,ink='#21201b',red='#ae3623',gold='#f8c663',paper='#f5edd8',white='#fffbea'
 let W,H,S,bg,mode='home',buttons=[],keys={},joy,audio,muted=false
 function box(x,y,w,h,f){g.fillStyle=f;g.fillRect(x,y,w,h)}
 function txt(s,x,y,n,f=ink,a='left',ser=false){g.fillStyle=f;g.font=(ser?'bold '+n+'px "Noto Serif CJK SC",serif':'600 '+n+'px Arial,"Noto Sans CJK SC",sans-serif');g.textAlign=a;g.textBaseline='middle';g.fillText(s,x,y)}
@@ -31,7 +31,7 @@ g.imageSmoothingEnabled=false
 let narrow=W/H<1.22,h=narrow?W*.65:H,w=narrow?W*1.16:Math.max(W,H*1.6),u=W-w
 box(0,0,W,H,'#101820');g.drawImage(I[4],u,0,w,h)
 let px=u+w*.73,py=h*.74
-oval(px,py,h*.097,8,'#100e18');if(saria)guardian(px,py,h*.38,-1,t);else if(sheep)ram(4,t*9,px,py,h*.45,-1);else sprite(0,Math.floor(t*7),px,py,Math.round(h*.51),-1)
+oval(px,py,h*.097,8,'#100e18');if(saria)guardian(px,py,h*.51*guardSize/fighterSize,-1,t);else if(sheep)ram(4,t*9,px,py,h*.51*casterSize/fighterSize,-1);else sprite(0,Math.floor(t*7),px,py,Math.round(h*.51),-1)
 for(let n=0;n<52;n++){let x=(n*137+t*15)%W,y=h-(n*33+t*13)%h;box(x,y,5,3,n%3?gold:'#ff7037')}
 let a=narrow?g.createLinearGradient(0,h*.57,0,h):g.createLinearGradient(0,0,W*.61,0)
 a.addColorStop(0,narrow?'#10182000':'#0b1620');a.addColorStop(.54,narrow?'#10182089':'#101820ec');a.addColorStop(1,narrow?'#101820':'#10182000');box(0,0,W,H,a)
@@ -47,7 +47,7 @@ names.forEach((n,i)=>{icon(26+i*161,292,i);skillText(i,66+i*161,282)})
 txt('撑过 60 秒围攻，击败领袖「卡德霍，黑流之源」。',0,363,19,white)
 box(0,411,468,73,'#97492c');box(0,405,468,73,gold);box(4,407,460,3,'#ffefaa')
 txt('开始作战',28,442,29,ink,'left',true);txt('DEPLOY   ▶',437,442,18,ink,'right')
-txt('左键锁敌 · 右键闪避 · 空格支援 · 中键换人 · R 大招',0,520,18,'#c5c8c1')
+txt('左键锁敌 · 右键闪避 · 空格换人 / 金闪支援 · 中键换人 · R 大招',0,520,18,'#c5c8c1')
 g.restore();btn(x,y+405*sc,468*sc,79*sc,start)
 box(18,18,226,48,'#10202aef');box(18,18,4,48,gold);txt(saria?'⇄   切换至重岳':sheep?'⇄   切换至塞雷娅':'⇄   切换至艾雅法拉',131,42,18,gold,'center');btn(18,18,226,48,selectOp)
 box(W-160,20,140,48,'#101820ec');txt('敌方图鉴  ›',W-90,44,18,gold,'center');btn(W-160,20,140,48,()=>mode='guide')
@@ -163,7 +163,7 @@ function advanceAttack(){
  if(frame>=16)p.action=null
 }
 function drawAttack(row,frame,face){
- g.save();g.scale(face,1)
+ g.save();g.scale(face*operatorScale,operatorScale)
  g.drawImage(I[5],Math.min(15,Math.floor(frame))*128,row*128,128,128,-128,-232,256,256)
  g.restore()
 }
@@ -264,7 +264,7 @@ function combatText(){
 }
 // A solar seal follows the operator independently of the current attack.
 function sunSeal(clock,age=2){
- g.save()
+ g.save();g.scale(operatorScale,operatorScale)
  let pulse=Math.sin(clock*4),r=47+1.6*pulse
  glow(0,-63,104,'#ff7c2499')
  g.translate(0,-69)
@@ -307,6 +307,23 @@ function sunSeal(clock,age=2){
  }
  g.restore()
 }
+// PixelFX sheets use four columns. Anchors are in source pixels.
+const pixelSheets={
+ spark:[9,11,136,80,44,44],
+ blast:[10,16,300,240,150,196],
+ shield:[11,23,148,104,40,88],
+ heal:[12,24,80,104,40,92]
+}
+function pixelFx(name,u,x,y,scale,alpha=1){
+ if(!(u>=0&&u<1))return
+ const [id,count,w,h,ox,oy]=pixelSheets[name],frame=Math.floor(u*count)
+ g.save()
+ g.imageSmoothingEnabled=false
+ g.globalAlpha*=alpha
+ g.drawImage(I[id],frame%4*w,Math.floor(frame/4)*h,w,h,
+  Math.round(x-ox*scale),Math.round(y-oy*scale),w*scale,h*scale)
+ g.restore()
+}
 function fistWave(k,hand,reach){
  if(k<0||k>=1)return
  g.save()
@@ -319,6 +336,7 @@ function fistWave(k,hand,reach){
   let j=i*dir*6
   path([[15,dir*17+j],[u*.68,v+dir*12+j],[u+16,v+j],[u*.63,v-dir*3+j]],i===1?white:tone)
  }
+ pixelFx("spark",k,u,v,1.6)
  g.translate(u,v);g.rotate(dir*(k-.4)*.8)
  for(let i=0;i<3;i++)dot(-12,0,23+i*5,[white,tone,'#ffc35c88'][i],5-i,-1.08,1.08)
  for(let i=0;i<7;i++){
@@ -338,11 +356,11 @@ if(sheep){
 let row=p.walk?[8,1,2,3,9][Math.round(Math.abs(Math.atan2(p.dx,p.dy*tilt))/pi*4)]:0
 let frame=Math.floor(time*(p.walk?14:7))
 if(uses>=5)sunSeal(time,time-p.awakenedAt)
-glow(0,-57,94,uses>=5?'#ffb13499':'#ffcb5555')
+glow(0,-57*operatorScale,94*operatorScale,uses>=5?'#ffb13499':'#ffcb5555')
 const m=g.getTransform()
 g.setTransform(.5,0,0,.5,Math.round(m.e),Math.round(m.f))
 if(p.action)drawAttack(p.action.row,(time-p.action.start)*16/p.action.duration,p.face)
-else sprite(row+15,frame,0,0,192,p.face)}
+else sprite(row+15,frame,0,0,fighterSize,p.face)}
 function creature(e){
 let m=foes[e.i],rate=e.i===6?5:e.i===5?13:9
 if(e.i!==2){sprite(m.row,Math.floor(time*rate+e.phase),0,0,m.size,e.x>p.x?-1:1);return}
@@ -411,10 +429,11 @@ if(r&&a==null){
  g.shadowColor=col;g.shadowBlur=5
 }
 if(f.hand){
- g.translate(0,-54);g.scale(1,tilt);g.rotate(a)
+ g.translate(0,-54*operatorScale);g.scale(1,tilt);g.rotate(a)
  fistWave(t/.23,f.hand,Math.max(82,r))
 }else if(a!=null){
-g.translate(0,-53);g.scale(1,tilt);g.rotate(a);g.globalAlpha=Math.max(0,1-t/(f.echo?.15:.21))
+g.translate(0,-53*operatorScale);g.scale(1,tilt);g.rotate(a);g.globalAlpha=Math.max(0,1-t/(f.echo?.15:.21))
+pixelFx("spark",t/(f.echo?.15:.21),r,0,f.echo?.9:1.25)
 for(let j of [-1,1]){let l=r*(.86+.22*k);path([[5,0],[l*.58,j*18*(1-k)],[l+32,j*6],[l*.54,j*6]],j===1?'#f19a37':white)}
 }else if(r){
 g.save();g.scale(1,tilt);let radius=r*(1-(1-k)**3)
@@ -500,8 +519,8 @@ if(entryDraw()){ /* transition owns this frame */ }else if(saria){
  const phases=guard.heal.map((v,i)=>(time-v)/(i?1.9:.78))
  repairHelix(time-guard.heal[1],false)
  const swing=guard.strike,cast=Math.max(0,...phases.map(u=>u<1?Math.sin(u*pi):0))
- if(swing)shieldSwing(swing.j,18*(time-swing.start)/swing.duration,108,swing.face,time,cast,swing.connected,guard.gait)
- else guardian(0,0,108,p.face,time,guard.gait,cast)
+ if(swing)shieldSwing(swing.j,18*(time-swing.start)/swing.duration,guardSize,swing.face,time,cast,swing.connected,guard.gait)
+ else guardian(0,0,guardSize,p.face,time,guard.gait,cast)
  medicalFx(0,phases[0]);repairHelix(time-guard.heal[1],true)
 }else fighter();g.restore()
 relayArt()
@@ -530,7 +549,7 @@ if(mode==='pick')['热水壶　　　生命上限 +600，回复 1200','疗养体
 else{volumePanel(W/2,y+347);row(0,mode==='pause'?'继续作战':'再次作战',mode==='pause'?pause:practice?rehearsal:start);row(1,'返回首页',()=>mode='home')}}
 let turn=0,regen=0
 function pause(){joy=null;if(relay)relay.pointer=relay.pending=null;if(mode==='run'){silence();mode='pause'}else if(mode==='pause')mode='run'}
-onkeydown=e=>{touchControls=false;if(e.key===' ')e.preventDefault();unlockAudio();if(!e.repeat)relayInput(e.key.toLowerCase());if(['-','_'].includes(e.key))adjustVolume(-10);if(['+','='].includes(e.key))adjustVolume(10);if(!e.repeat&&e.key.toLowerCase()==="m")toggleSound();keys[e.key.toLowerCase()]=1;if(!e.repeat){if(e.key==='Escape')pause();if(e.key==='Enter'&&mode==='home')start()}}
+onkeydown=e=>{touchControls=false;if(e.key===' ')e.preventDefault();unlockAudio();if(!e.repeat)relayInput(e.key===' '?'space':e.key.toLowerCase());if(['-','_'].includes(e.key))adjustVolume(-10);if(['+','='].includes(e.key))adjustVolume(10);if(!e.repeat&&e.key.toLowerCase()==="m")toggleSound();keys[e.key.toLowerCase()]=1;if(!e.repeat){if(e.key==='Escape')pause();if(e.key==='Enter'&&mode==='home')start()}}
 onkeyup=e=>keys[e.key.toLowerCase()]=0
 onblur=()=>{silence();keys={};if(mode==='run')pause()}
 mouseControls()
@@ -542,7 +561,7 @@ let shieldIndex=0
 function studio(t){
  const x=W/2,y=H/2,bw=Math.min(W-48,920),base=saria?[["盾击","正推、上挑、举盾重砸，每 5 秒获得一层护服"],["急救","生命低于一半时自动恢复 7.5%，可储备两次"],["药物配置","受伤时自动恢复 4% 生命，消耗 8 技力"],["钙质化","按 R 展开 8 秒领域，减速、治疗并强化震地"]].map(([name,desc])=>({name,desc,beats:[7]})):sheep?spells:motions
  const op=saria?2:sheep?1:0,extra=demoRow>=base.length,dodge=demoRow===base.length+1,change=demoRow>=base.length+2,out=demoRow===base.length+3
- const list=[...base,{name:sheep?'回避支援':'招架支援',beats:sheep?[5,11]:[5,10],desc:['沉身挑开再出拳 · 扇形重击并标记攻击者','后跃 96 留下火印 · 落地挥杖引爆，造成 260% 范围伤害','沉盾上挑再反击 · 获得 10% 生命护盾，持续 3 秒'][op]},
+ const list=[...base,{name:sheep?'回避支援':'招架支援',beats:sheep?[5,11]:[5,10],desc:['叠浪 · 沉身踏步出拳 · 扇形重击并标记攻击者','熔岩坠击 · 后滑 96，绵羊替身坠落，造成 260% 范围伤害','碎镜 · 收盾踏步挥拳 · 获得 10% 生命护盾，持续 3 秒'][op]},
  {name:'闪避',beats:[3],desc:['低身垫步 96 · 极限后首拳标记','滑步 128 · 极限后火球爆裂','侧移 84 · 极限后盾击推敌'][op]},
  {name:'入场',beats:[4],desc:['压身疾步，落脚站稳','轻跃入场，落地收杖','持盾进步，沉肩落盾'][op]},
  {name:'离场',beats:[4],desc:['收势撤步，金痕消散','借力后跃，留下火星','收盾后撤，碎晶散开'][op]}]
@@ -589,18 +608,18 @@ function studio(t){
   g.restore()
  }
  if(change){g.scale(.84,.84);g.translate(35,0);switchBody(op,1,frame/15,out)}
- else if(extra)previewEntry(op,frame,dodge)
+ else if(extra)previewEntry(op,!dodge&&freeze<0?Math.min(15,Math.max(0,t-demoStart)*12%21):frame,dodge)
  else if(saria){
   const u=Math.sin(frame*pi/15)
   if(demoRow===3){g.save();g.scale(.92,.53);mineralField(frame/9);g.restore()}
   if(demoRow===2)repairHelix(frame/8,false)
-  if(demoRow)guardian(0,0,127,1,frame/12,false,u)
-  else shieldSwing(shieldIndex,frame*1.2,120,1,frame/12)
+  if(demoRow)guardian(0,0,guardSize,1,frame/12,false,u)
+  else shieldSwing(shieldIndex,frame*1.2,guardSize,1,frame/12)
   if(demoRow===1)medicalFx(0,frame/16)
   if(demoRow===2)repairHelix(frame/8,true)
  }else if(sheep){
   const clock=frame/12,hot=demoRow===3,blast=demoRow===2
-  g.save();if(blast)g.translate(-bw*.105,0);g.scale(.94,.94)
+  g.save();if(blast)g.translate(-bw*.105,0)
   const [sx,sy]=staffTips[demoRow][7]
   if(frame>=7)for(let j=0;j<(hot?6:1);j++){
    const a=j*T/6,dx=hot?bw*.21*Math.cos(a):bw*(blast?.245:.16),dy=hot?-32+32*Math.sin(a):blast?-24:-8
@@ -615,7 +634,7 @@ function studio(t){
   magicPose(demoRow,frame,1,clock)
   g.restore()
  }else drawAttack(demoRow,frame,1);g.restore()
- if(extra)txt(change?(out?'普通切换与支援共用离场动作':'中键或数字键 1–3  /  直接切换'):dodge?'右键  /  命中前 0.20 秒触发极限闪避':'空格  /  金闪最后 0.35 秒切入',x,y-162,17,tone,'center')
+ if(extra)txt(change?(out?'普通切换与支援共用离场动作':'平时空格、中键或数字键 1–3 换人'):dodge?'右键  /  命中前 0.20 秒触发极限闪避':'空格  /  金闪最后 0.35 秒切入',x,y-162,17,tone,'center')
  else lineControls(demoRow-1,x,y-180,bw)
  if(extra||saria||sheep)txt(m.desc,x,y+199,20,white,'center')
  else{
