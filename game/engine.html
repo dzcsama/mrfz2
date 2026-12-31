@@ -2398,7 +2398,7 @@ function compassHeader(){
  const clock=String(Math.floor(time/60)).padStart(2,'0')+':'+String(Math.floor(time%60)).padStart(2,'0')
  fade(0,126);herbariumHeader()
  const labelX=W>940?74:13
- text(raid?'黑流树海':'1-1  退潮滩地',labelX,26,18,white,'left',true)
+ text(trip?nodeNames[stageRun.id]:raid?'黑流树海':'1-1  退潮滩地',labelX,26,18,white,'left',true)
  text('击破  '+kills,labelX,50,15,m,'left')
  text(clock,W-99,30,21)
  text('Ⅱ',W-34,29,21)
@@ -2417,7 +2417,7 @@ function compassHeader(){
   text((left<=24?'狂暴 +25%  ':'湮灭  ')+left+'s',16,83,14,left<=24?rust:gold,'left')
   if(r.slow>time||r.stun>time)text(r.stun>time?'震晕':'攻速降低 '+seconds(r.slow-time),24,109,15,rust,'left')
  }else{
-  text('领袖抵达   '+Math.ceil(60-time)+' s',cx,31,19,m)
+  if(trip){text(goalRun(),cx,34,18,gold);return}text('领袖抵达   '+Math.ceil(60-time)+' s',cx,31,19,m)
   bar(cx-span/2,53,span,5,Math.min(1,time/60),m)
  }
 }
@@ -2762,21 +2762,21 @@ if(sheep&&p.walk){
  const direction=x*p.face<0?-1:1
  p.stride=((p.stride||0)+16+direction*motionDt*23)%16
 }
-if(!raid)onBank(p)
-if(!raid&&time<60)waveStep()
-if(time>=60&&!raid)openRaid()
+if(!raid||trip)onBank(p)
+if(trip)tickRun(dt);else if(!raid&&time<60)waveStep()
+if(!trip&&time>=60&&!raid)openRaid()
 relayStep(dt,motionDt);if(raid)raidStep(dt);else onBank(p)
 for(let e of E){
 if(e.i===2||e.h<=0||e.windDown>time)continue
 if(e.lift>time)continue
 if(e.elite){advanceElite(e,dt*(e.chill>time?.6:1));continue}
-let d=dist(e)||1,a=Math.atan2(p.y-e.y,p.x-e.x),v=foes[e.i].speed*dt*(e.chill>time?.6:1)*(inField(e)?.5:1)
+let d=dist(e)||1,a=walkRun(e),v=foes[e.i].speed*dt*(e.chill>time?.6:1)*(inField(e)?.5:1)
 if(d>850&&e!==boss){e.x=p.x+415*Math.cos(a);e.y=p.y+415*Math.sin(a);continue}
 if(e.i===0&&d<137&&d>75)v*=1.72
 if(e.i===3&&e.h<e.max)v*=1.8
 if(e.i===5&&d>100)a+=.62*Math.sin(time*5+e.phase)
 if(d>e.r+23){e.x+=v*Math.cos(a);e.y+=v*Math.sin(a)}else if(time>=relay.contact){hurt(Math.round(foes[e.i].damage*.8),false,e);relay.contact=time+.78}}
-if(!raid)E.forEach(onBank)
+if(!raid||trip)E.forEach(onBank)
 E.sort((a,b)=>dist(a)-dist(b));if(relay.pointer)pointAim(relay.pointer.x,relay.pointer.y)
 if(relay.focus&&(!E.includes(relay.focus)||relay.focus.h<=0))relay.focus=null
 let awake=uses>=5,e=inReach(saria?((guard.strike&&!guard.strike.done?guard.strike.j:guard.combo)===2?135:110):awake?232:174)||E[0]
@@ -2785,7 +2785,7 @@ advanceAttack()
 if(relay.ultimate>time&&inReach(232)&&charge[2]>=8&&(!p.action||p.action.beat)){relay.ultimate=0;beginAttack(inReach(232),true)}
 if(!relay.dash&&!relay.pose&&!(raid?.stun>time)&&!p.action&&cd<=0&&e&&dist(e)<(awake?232:174)+e.r)beginAttack(e)}
 E=E.filter(e=>e.h>0);F=F.filter(f=>(f.t+=dt)<.63)
-if(p.h<=0&&adjacent(1)!==slot){relay.pose=relay.dash=null;swapTo(adjacent(1));hint(roster[slot]+' 接替作战')}if(p.h<=0)mode='lose';else if(raid)raidStage();
+if(p.h<=0&&adjacent(1)!==slot){relay.pose=relay.dash=null;swapTo(adjacent(1));hint(roster[slot]+' 接替作战')}if(p.h<=0)mode='lose';else if(trip)endNode();else if(raid)raidStage();
 if(mode==='win'||mode==='lose'){silence();if(voiceEnabled)saySkill(mode==='win'?5:6,true)}
 if(mode!=='run')relay.pointer=relay.pending=null
 if(mode!=='run')sound(mode,.24,1,.075)
@@ -2970,7 +2970,7 @@ g.restore()
 const shoreArt=new Image()
 shoreArt.src='data:image/png;base64,@@asset68@@'
 const bank=[[303,337],[670,172],[863,140],[1220,178],[1480,297],[1434,488],[1040,773],[778,840],[369,797],[213,668]]
-function onBank(unit){
+function onBank(unit){if(trip&&stageRun?.walls)return boundRun(unit)
  const x=unit.x+836,y=unit.y*tilt+470
  let distance=Infinity,bx,by,out=false
  for(let i=0;i<bank.length;i++){
@@ -3125,11 +3125,11 @@ g.restore()}
 function battle(){
 const [cameraX,cameraY]=viewOrigin()
 g=screen
-if(!raid)drawShore(cameraX,cameraY)
+if(trip&&stageRun.art)drawGround();else if(!raid)drawShore(cameraX,cameraY)
 g=layer.getContext('2d');g.setTransform(.5,0,0,.5,0,0);g.imageSmoothingEnabled=false
 g.clearRect(0,0,W+2,H+2)
 g.save();g.translate(cameraX,cameraY)
-let props=raid?terrain():[]
+let props=raid&&!trip?terrain():[]
 box(-cameraX,-cameraY,W,H,raid?'#04131e33':'#09223142')
 g.save();g.scale(1,tilt)
 if(saria||guard.field)guardFloor();let r=saria?110:sheep?(volcano>time?510:356):uses>=5?232:174
