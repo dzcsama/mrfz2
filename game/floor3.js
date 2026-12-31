@@ -19,8 +19,8 @@ function manageRun(){
  for(let i of t.party){
  let r=t.rank[i],cost=r+2
  body+='<aside><b>'+roster[i]+'　精'+r+'</b>　'+t.hp[i]+'/'+maxRun(i)+'<br>'+action('设为首发',()=>{t.party.splice(t.party.indexOf(i),1);t.party.unshift(i);manageRun()},!!t.hp[i]&&i!==t.party[0])
- if(r<2)body+=action('精'+(r+1)+' · Lv.'+cost+' / '+cost+'希望'+(r?' 解锁三技能':''),()=>{t.hope-=cost;t.rank[i]++;t.log.push(roster[i]+' 精'+(r+1));manageRun()},levelRun()>=cost&&t.hope>=cost)
- body+='<small>消耗一张专精券提升一级</small>'+[fists,fireSkills,guardNames][i].map((n,j)=>action(n+' '+t.skills[i][j]+'/3'+(j===2&&r<2?' · 待精二':''),()=>{t.skills[i][j]++;t.training--;t.log.push(n+'专精');manageRun()},t.training&&t.skills[i][j]<3)).join('')+'<small>协战 '+t.bind.filter(x=>x===i).length+'/'+(1+r)+'</small>'+boundCards(i)+'</aside>'
+ if(r<2)body+=action('精'+(r+1)+' · Lv.'+cost+' / '+cost+'希望'+(r?' 解锁三技能':'')+'<small>'+upgradeNotes[i][r]+'</small>',()=>{t.hope-=cost;t.rank[i]++;t.log.push(roster[i]+' 精'+(r+1));manageRun()},levelRun()>=cost&&t.hope>=cost)
+ body+='<small>消耗一张专精券提升一级</small>'+[fists,fireSkills,guardNames][i].map((n,j)=>action(n+' '+t.skills[i][j]+'/3'+(j===2&&r<2?' · 待精二':'')+'<small>'+(trainingNotes[i][j][t.skills[i][j]]||'已满')+'</small>',()=>{t.skills[i][j]++;t.training--;t.log.push(n+'专精');manageRun()},t.training&&t.skills[i][j]<3)).join('')+'<small>协战 '+t.bind.filter(x=>x===i).length+'/'+(1+r)+'</small>'+boundCards(i)+'</aside>'
  }
  screenPage('队伍整编',body+'</div>候补 '+boundCards(-1)+'<aside>羁绊　'+bondList()+'</aside>'+t.tickets.map((v,j)=>action(v.type+'招募券',()=>recruitRun(j))).join(''),action('返回',backRun))
 }
@@ -85,3 +85,11 @@ function lootRun(){
  saveRun()
  screenPage('作战胜利',t.message+'<br>选择一件收藏品<div class="cards">'+t.offer.map(i=>itemCard(i,()=>{gainRun(i);goMap()})).join('')+'</div>'+action('放弃收藏品 · +2 锭',()=>{t.money+=2;goMap()}),partyRun())
 }
+const upgradeNotes=[
+ ['标记概率 32%，持续 3.5 秒','招架命中强化下一次拂尘'],
+ ['每场首次上场获得一层点燃','回避支援命中返还 2 技力'],
+ ['首次上场一层护服','招架给低生命队友 8% 护盾']]
+const trainingNotes=[
+ [['倍率 1350%','消耗降至 8','对精英与首领 1600%'],['目标增至 5','标记追加 750%','半径 315，目标 6'],['第 4 次觉醒','半径 190','第 3 次觉醒']],
+ [['持续 8 秒','首次攻击加成 20%','攻速加成 75%'],['半径 160','标记 8 秒','溅射系数 2.2'],['目标 7','持续 5 秒','持续 5.5 秒，目标 8']],
+ [['治疗 8.5%','储量 3 次','低于 60% 触发'],['治疗 5%','消耗降至 7','额外治疗搭档 2%'],['半径 215','持续 9 秒','易伤 35%']]]

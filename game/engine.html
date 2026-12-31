@@ -599,7 +599,7 @@ function mineralField(t){
 function guardHUD(y,small,pane){
  const a=guard,w=small?120:156
  guardNames.forEach((name,i)=>{
-  const x=W-12-(3-i)*(w+6),v=[a.aid,a.med,a.sp][i],max=[10,8,24][i],col=['#8aff82','#bdff56',gold][i]
+  const x=W-12-(3-i)*(w+6),v=[a.aid,a.med,a.sp][i],max=[skillRun(2,0)>=2?15:10,skillRun(2,1)>=2?7:8,24][i],col=['#8aff82','#bdff56',gold][i]
   pane(x,y,w,86,col)
   icon(x+24,y+34,i,38)
   txt((i===2?'R · ':'')+name,x+47,y+21,small?14:17,col)
@@ -984,11 +984,11 @@ function home(t){
  menu.forEach(([label,fn],i)=>action(compact?left+416:width-224,(compact?base+5:58)+i*65,180,51,label,fn))
  const y=base+(compact?120:22)
  box(left,y-27,348,164,'#050d1cd9');box(left,y-27,348,1,amber)
- txt('首发  /  '+(saria?'塞雷娅':sheep?'艾雅法拉':'重岳'),left+12,y+9,24,ivory,'left',true)
+ txt('演练  /  '+(saria?'塞雷娅':sheep?'艾雅法拉':'重岳'),left+12,y+9,24,ivory,'left',true)
  action(left+202,y-16,143,50,'⇄ 切换',selectOp)
  ;(saria?guardNames:sheep?fireSkills:fists).forEach((n,i)=>{const x=left+58+i*114;icon(x,y+65,i,42);txt(n,x,y+109,18,ivory,'center')})
  const bottom=compact?base+322:height-73
- txt('生存作战   /   60 秒围攻',left,bottom-15,20,amber)
+ txt('第一层   /   潮痕林缘',left,bottom-15,20,amber)
  txt('击败领袖「卡德霍，黑流之源」',left,bottom+17,18,ivory)
  if(!compact)txt('左键锁敌  ·  右键闪避  ·  空格换人 / 支援  ·  R 大招',width/2,height-30,16,ivory,'center')
  // Liquid amber ribbons around the exploration control.
@@ -1026,7 +1026,7 @@ function home(t){
   dot(50+Math.cos(a)*r,Math.sin(a)*r*.88,1+i%4,'#ffb754cc',1)
  }
  g.shadowColor='#020712';g.shadowBlur=9
- txt('保密等级',-46,-41,16,'#fff3dc','center',true)
+ txt('先遣调查',-46,-41,16,'#fff3dc','center',true)
  for(let i=0;i<5;i++){
   const x=0+i*12
   path([[x,-35],[x+7,-47],[x+15,-47],[x+8,-35]],i<3?'#ffe499':'#aa9279')
@@ -1323,6 +1323,7 @@ function counterHit(l){
    }
   }
  }
+ if(trip&&i!==2&&n)talentRun()
  hint(['招架反击','回避支援','盾反 +'+r.shield][i]+'  ·  '+l.ms+' ms  ·  '+(n?'命中 '+n:i===1?'坠击落空':'格挡成功，反击落空'),tones[i])
 }
 function relayStep(dt,motionDt=dt){
@@ -2410,7 +2411,7 @@ function compassHeader(){
   const r=raid,left=Math.max(0,Math.ceil(r.end-time))
   let name='卡德霍，黑流之源',ratio=boss.h/boss.max
   if(r.phase===1){name='清剿残敌   ·   剩余 '+E.length;ratio=Math.min(1,E.length/7)}
-  if(r.phase===2){name='痛楚化身   ·   击破 '+r.rage+' / 3';ratio=(E.reduce((v,e)=>v+e.h,0)/(trip?28000:90000)+3-r.echoes.length)/3}
+  if(r.phase===2){name='痛楚化身   ·   击破 '+r.rage+' / 3';ratio=(E.reduce((v,e)=>v+e.h,0)/(trip?65000:90000)+3-r.echoes.length)/3}
   text(name,cx,30,21,white,'center',true)
   bar(cx-span/2,53,span,6,Math.max(0,ratio),rust)
   for(let side of [-1,1])gem(cx+side*(span/2+10),56,4,bronze)
@@ -2450,7 +2451,7 @@ function compassDial(b,j,x,y){
 function compassSkill(j,x,y,r){
  const {ring,text,gem,key,grey}=compassUI,main=j===2
  const value=saria?[guard.aid,guard.med,guard.sp][j]:charge[j]
- const max=(saria?[10,8,24]:sheep?[12,6,19]:[9,20,8])[j]
+ const max=(saria?[skillRun(2,0)>=2?15:10,skillRun(2,1)>=2?7:8,24]:sheep?[12,6,19]:[9,20,8])[j]
  const active=saria&&main?guard.field?.end:sheep?[chant,0,volcano][j]:0
  const auto=main&&!saria&&!sheep&&uses>=awakeRun(),ready=main&&!auto&&value>=max
  const k=main?gold:ice
@@ -2548,7 +2549,7 @@ function waveStep(){
 }
 function advanceElite(e,dt){
  if(warning()?.e===e||e.broken>time||e.windDown>time)return
- const d=dist(e),angle=Math.atan2(e.y-p.y,e.x-p.x)
+ const d=dist(e),angle=trip&&stageRun.glass?walkRun(e)+Math.PI:Math.atan2(e.y-p.y,e.x-p.x)
  // Spread around the player. Only the next attacker closes to striking range.
  const first=nextElite(false)===e,range=first?116:168+e.order%3*14
  const target=e.order*2.4+time*.28
@@ -2604,7 +2605,7 @@ function enemyTurn(){
  if(elite){c.e.windDown=time+.52;c.e.ready=time+(trip&&stageRun.target===c.e?(c.e.h<c.e.max/2?2:c.e.i===6?2.6:2.2):1.06)}
  if(!c.lock||c.lock.i===1)sound(k===0?'boss':k===1?'wind':'slam',c.lock||c.evaded?.09:.23,k===1?.67:1.23)
  r.trace={...c,start:time};r.cast=null
- r.next=time+(elite?.91:trip?(r.phase===2?1.35-.175*r.rage:boss.h<48000?1.15:1.45):Math.max(.82,1.14-.13*r.rage))
+ r.next=time+(elite?.91:trip?(r.phase===2?1.35-.175*r.rage:boss.h<105000?1.15:1.45):Math.max(.82,1.14-.13*r.rage))
 }
 function specialShape(c,t,flash){
  const tint=counterable(c)?'#ffd576':'#ff5265'
@@ -2775,7 +2776,7 @@ if(d>850&&e!==boss){e.x=p.x+415*Math.cos(a);e.y=p.y+415*Math.sin(a);continue}
 if(e.i===0&&d<137&&d>75)v*=1.72
 if(e.i===3&&e.h<e.max)v*=1.8
 if(e.i===5&&d>100)a+=.62*Math.sin(time*5+e.phase)
-if(d>e.r+23){e.x+=v*Math.cos(a);e.y+=v*Math.sin(a)}else if(time>=relay.contact){hurt(Math.round(foes[e.i].damage*.8),false,e);relay.contact=time+.78}}
+if(d>e.r+23){e.x+=v*Math.cos(a);e.y+=v*Math.sin(a)}else if(time>=relay.contact){hurt(Math.round(foes[e.i].damage*.8*(e.damageScale||1)),false,e);relay.contact=time+.78}}
 if(!raid||trip)E.forEach(onBank)
 E.sort((a,b)=>dist(a)-dist(b));if(relay.pointer)pointAim(relay.pointer.x,relay.pointer.y)
 if(relay.focus&&(!E.includes(relay.focus)||relay.focus.h<=0))relay.focus=null

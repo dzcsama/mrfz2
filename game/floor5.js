@@ -1,6 +1,6 @@
 function bossRun(){
  openRaid()
- Object.assign(boss,{x:0,y:-154,h:96000,max:96000})
+ Object.assign(boss,{x:0,y:-154,h:210000,max:210000})
  p.y=70;raid.next=1.5;raid.end=1e8;raid.order=[];raid.cursor=0
 }
 function leaderRun(list){
@@ -22,7 +22,7 @@ function echoHud(){
  txt(time>=150?'狂暴 +15%':time>=135?'黑流上涨':'根冠 · '+(raid.phase+1),18,84,15,gold)
  raid.echoes.forEach((e,j)=>{
  let x=W/2+(j-1)*104
- txt(e.tag+' '+Math.ceil(Math.max(0,e.h)/280)+'%',x,80,16,raid.cast?.e===e?'#ff9063':relay.focus===e?gold:white,'center')
+ txt(e.tag+' '+Math.ceil(Math.max(0,e.h)/650)+'%',x,80,16,raid.cast?.e===e?'#ff9063':relay.focus===e?gold:white,'center')
  box(x-39,96,78*(e.balance||0)/100,3,ice)
  btn(x-48,62,96,42,()=>{if(e.h>0)relay.focus=e})
  })
@@ -38,7 +38,7 @@ function bossPhase(){
  if(r.pack===1&&time-r.dead>=3.3){r.pack=2;for(let i=0;i<3;i++)spawnRun(0)}
  if(r.pack===2&&!E.length){
  r.phase=2;r.final=time;r.next=time+1.2;announce('痛楚化身 · 击破后准备横移')
- r.echoes=['喉','爪','眼'].map((tag,index)=>Object.assign(add(2),{x:[0,-330,330][index],y:index?165:-220,echo:true,tag,index,turn:0,h:28000,max:28000,r:37}))
+ r.echoes=['喉','爪','眼'].map((tag,index)=>Object.assign(add(2),{x:[0,-330,330][index],y:index?165:-220,echo:true,tag,index,turn:0,h:65000,max:65000,r:37}))
  }
  }
  if(r.phase===2){
@@ -50,7 +50,12 @@ function bossPhase(){
  }
 }
 const saveKey='forest30',recordsKey=saveKey+'.records'
-let memoryRun={},saveWarning=false
+let memoryRun={},saveWarning=false,clockRun=performance.now()
+setInterval(()=>{
+ let now=performance.now()
+ if(trip&&!document.hidden&&mode!=='pause'&&mode!=='report')trip.elapsed=(trip.elapsed||0)+Math.min(1000,now-clockRun)
+ clockRun=now
+},250)
 function storeRun(k,v){
  memoryRun[k]=v?JSON.stringify(v):''
  try{localStorage.setItem(k,memoryRun[k])}catch{saveWarning=true}
@@ -72,17 +77,24 @@ function abandon(){
 function recordRun(win){
  let t=trip,s=stageRun,i=s.id
  t.party.forEach(k=>t.hp[k]=Math.max(0,unit(k).h))
- t.fights.push({i,win,time,kills,stats:team.stats,entry:t.entry,hp:t.hp.slice(),detail:raid?'阶段 '+(raid.phase+1)+(raid.phase===0?' 本体 '+Math.ceil(boss.h/960)+'%':raid.phase===1?' 猎犬 '+kills+'/7':raid.echoes.map(e=>e.tag+' '+Math.ceil(Math.max(0,e.h)/280)+'%').join(' ')):goalRun(),support:s.support,dodge:s.dodge,last:s.lastHit,damage:s.relicDamage,block:s.blocked,boss:raid&&[raid.dead,raid.final,raid.order]})
+ t.fights.push({i,win,time,kills,stats:team.stats,entry:t.entry,hp:t.hp.slice(),detail:raid?'阶段 '+(raid.phase+1)+(raid.phase===0?' 本体 '+Math.ceil(boss.h/2100)+'%':raid.phase===1?' 猎犬 '+kills+'/7':raid.echoes.map(e=>e.tag+' '+Math.ceil(Math.max(0,e.h)/650)+'%').join(' ')):goalRun(),support:s.support,dodge:s.dodge,last:s.lastHit,damage:s.relicDamage,block:s.blocked,boss:raid&&[raid.dead,raid.final,raid.order]})
 }
 function resultRun(result){
- let t=trip;t.result=result;t.duration=Math.round((Date.now()-t.id-(t.idle||0))/1000)
+ let t=trip;t.result=result;t.duration=Math.round((t.elapsed||0)/1000)
  let h=readRun(recordsKey)||[]
+ let totals=readRun(saveKey+'.totals')||{win:0,loss:0,quit:0}
+ if(!h.some(x=>x.id===t.id)){
+ if(result==='调查完成'){totals.win++;totals.best=Math.min(totals.best??Infinity,t.duration)}
+ else if(result==='调查失败')totals.loss++;else totals.quit++
+ storeRun(saveKey+'.totals',totals)
+ }
  storeRun(recordsKey,[t,...h.filter(x=>x.id!==t.id)].slice(0,20));storeRun(saveKey,null)
  trip=null;reportRun(t)
 }
 function historyRun(){
  let h=readRun(recordsKey)||[]
- screenPage('调查记录 · 最近 20 局',h.map(t=>action(t.result+' · '+nodeNames[t.at]+' · '+new Date(t.id).toLocaleDateString(),()=>reportRun(t))).join('')||'尚无调查记录',action('返回主页',homeRun))
+ let totals=readRun(saveKey+'.totals')||{win:0,loss:0,quit:0}
+ screenPage('调查记录 · 最近 20 局','<aside>完成 '+totals.win+'　失败 '+totals.loss+'　撤离 '+totals.quit+'　最快 '+(totals.best??'—')+' 秒</aside>'+ (h.map(t=>action(t.result+' · '+nodeNames[t.at]+' · '+new Date(t.id).toLocaleDateString(),()=>reportRun(t))).join('')||'尚无调查记录'),action('返回主页',homeRun))
 }
 function reportRun(t,page=0){
  let f=t.fights,last=f.at(-1),won=t.result==='调查完成'

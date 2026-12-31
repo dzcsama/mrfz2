@@ -1,4 +1,13 @@
-# 黑流树海 · v0.20.1 试玩
+# 黑流树海 · v0.30 第一层完整流程试玩
+
+下载 [黑流树海.html](黑流树海.html)，从「开始探索」进入潮痕林缘。主页角色切换与自由编队用于演练。首发免费，战后生命继承，每位干员各自精二解锁三技能。详细操作、已知差异与验证方法见[分批验收说明](docs/acceptance.md)。
+
+在仓库根目录执行 `python3 game/build.py` 生成单文件，依赖 Pillow。同步后的战斗引擎与美术音频数据为 game/engine.html 和 game/assets.json，第一层功能按 game/floor*.js 顺序合入。执行 `python3 tests/build_review.py` 在仓库上级目录生成独立验收版。旧源码与 legacy_build.py 保留用于历史对照，旧脚本输出 legacy.html，不更新 v0.30。
+
+## 旧版记录（v0.20.1）
+
+以下内容描述旧玩法和旧构建链，当前探索版本以上方说明为准。
+
 
 下载 [黑流树海.html](./黑流树海.html)，用浏览器打开即可离线游玩。左上角可选择重岳、艾雅法拉或塞雷娅首发。首页提供敌方图鉴、角色动作和首领演练。
 首页「协战编队」默认自由编队。点上方位置，再点干员库配置或转移，保存后在普通作战和首领演练中生效。点「换预设」轮换默认、重岳核心、艾雅核心和高频轮换。可切换每人一位的精简模式或关闭协战。浏览器允许本地存储时会记住配置。
@@ -45,12 +54,12 @@
 
 ```sh
 cd game
-python3 build.py
+python3 legacy_build.py
 ```
 
 精英与首领共用的攻击调度位于 `encounter.js`。轮换、反制和入场动作位于 `assist.js`。游戏逻辑与界面位于 `main.html`，术师、首领和音频分别由 `caster.js`、`boss.js` 和 `audio.js` 实现。像素素材由 `build.py`、`attacks.py`、`eyja.py` 和 `hound.py` 生成。
 
-仓库已包含音频数据。在 game 目录运行 `python3 fire_sounds.py` 可单独重生成艾雅法拉的施法、命中和燃烧音效，随后运行 `python3 build.py` 打包。仅在更换音源时，需要额外安装 FFmpeg、NumPy 和 SciPy，在 game 目录依次运行 `python3 sounds.py`、`python3 voices.py` 和 `python3 build.py`。
+仓库已包含音频数据。在 game 目录运行 `python3 fire_sounds.py` 可单独重生成艾雅法拉的施法、命中和燃烧音效，随后运行 `python3 legacy_build.py` 打包。仅在更换音源时，需要额外安装 FFmpeg、NumPy 和 SciPy，在 game 目录依次运行 `python3 sounds.py`、`python3 voices.py` 和 `python3 legacy_build.py`。
 
 ## 开发记录
 

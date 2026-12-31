@@ -6,8 +6,8 @@ const objectives=['','单人生存 30 秒','不期而遇','温室歼灭 18 敌',
 const payRun={1:[4,5],3:[6,5],5:[9,8],7:[7,6,1],9:[6,5],11:[10,9,1],13:[7,6]}
 function goMap(){
  let t=trip
- if(!t.ap&&t.at!==14)return pursuit()
  t.pending='map';saveRun()
+ if(!t.ap&&t.at!==14)return pursuit()
  let near=neighbors(t.at),visible=new Set(t.done.flatMap(neighbors)),known=new Set([...visible,...[...visible].flatMap(neighbors),15])
  if(t.done.includes(6))neighbors(6).flatMap(neighbors).forEach(i=>visible.add(i))
  let svg='<svg viewBox="0 0 100 35">'+links.map((a,i)=>a.map(j=>'<line x1="'+spots[i][0]+'" y1="'+spots[i][1]+'" x2="'+spots[j][0]+'" y2="'+spots[j][1]+'" stroke="'+(near.includes(i)&&j===t.at||near.includes(j)&&i===t.at?'#ffd389':'#597468')+'" stroke-width=".23"/>').join('')).join('')
@@ -22,7 +22,7 @@ function previewRun(i){
 }
 function visitRun(i){
  let t=trip
- t.at=i;t.path.push(i);if(i!==15)t.ap--
+ t.at=i;t.path.push(i);t.log.push('▸ '+nodeNames[i]);if(i!==15)t.ap--
  if(t.done.includes(i)&&![4,12].includes(i))return goMap()
  if(i===15||payRun[i])return fightRun(i)
  if(!t.done.includes(i))t.done.push(i)
@@ -52,9 +52,9 @@ function setupNode(){
 }
 function spawnRun(i){
  let s=stageRun,e=add(i),a=s.seq++*2.4
- if(s.glass){e.x=s.seq%2?560:-560;e.y=(s.seq%4<2?-260:260)}
+ if(s.glass){e.x=s.seq%2?560:-560;e.y=(s.seq%4<2?-260:260);if(dist(e)<180)e.x*=-1}
  else for(let n=0;n<8;n++,a+=.9){e.x=p.x+330*Math.cos(a);e.y=p.y+330*Math.sin(a);onBank(e);if(dist(e)>175)break}
- if(eliteStats[i])Object.assign(e,{elite:true,h:eliteStats[i].hp,max:eliteStats[i].hp,turns:0,ready:time+.8,order:s.seq})
+ if(s.id===1)e.damageScale=.82; if(eliteStats[i])Object.assign(e,{elite:true,h:eliteStats[i].hp,max:eliteStats[i].hp,turns:0,ready:time+.8,order:s.seq})
  return e
 }
 function tickRun(dt){
@@ -72,7 +72,7 @@ function tickRun(dt){
 }
 function goalRun(){
  let s=stageRun
- return s.limit?'坚守　'+Math.ceil(s.limit-time)+' 秒':s.target?foes[s.target.i].name+'　'+Math.ceil(s.target.h/s.target.max*100)+'%':'第 '+s.wave+' 波　'+kills+' / '+s.total
+ return s.limit?'坚守　'+Math.max(0,Math.ceil(s.limit-time))+' 秒':s.target?foes[s.target.i].name+'　'+Math.max(0,Math.ceil(s.target.h/s.target.max*100))+'%':'第 '+s.wave+' 波　'+kills+' / '+s.total
 }
 function endNode(){
  let s=stageRun

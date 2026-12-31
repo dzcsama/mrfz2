@@ -12,7 +12,7 @@ with sync_playwright() as w:
     page.goto("http://localhost/game")
     ev = page.evaluate
     page.wait_for_function("buttons.length>=6")
-    page.mouse.click(1190,206)
+    page.mouse.click(1140,278)
     page.wait_for_function("mode==='formation' && buttons.length>10")
     page.mouse.click(277,108)
     page.wait_for_timeout(150)

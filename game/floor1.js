@@ -30,21 +30,22 @@ function action(label,fn,ok=true,cls=''){
 panel.onclick=e=>{let b=e.target.closest('[data-id]');if(b&&!b.disabled)dispatchRun(acts[b.dataset.id])}
 function screenPage(title,body,foot=''){
  mode='camp';buttons=[];joy=null;keys={};panel.style.display='block'
- panel.style.backgroundImage='linear-gradient(115deg,#071914fa,#112923db 60%,#0b1819e8),url('+grounds[3]+')'
+ panel.style.backgroundImage||='linear-gradient(115deg,#071914fa,#112923db 60%,#0b1819e8),url('+grounds[3]+')'
  panel.innerHTML='<article><header>✧　黑流树海　 /　潮痕林缘　 ·　 0.30　'+(trip?' LV.'+levelRun()+'　行动 '+trip.ap+'　希望 '+trip.hope+'　源石锭 '+trip.money:'')+'</header><h1>'+title+'</h1>'+body+'<footer>'+foot+'</footer></article>'
+ const live=[];for(const element of panel.querySelectorAll("[data-id]")){live.push(acts[element.dataset.id]);element.dataset.id=live.length-1}acts=live
  panel.scrollTop=0
 }
-function homeRun(){trip=null;panel.style.display='none';mode='home';saria=false;sheep=false;names=fists}
+function homeRun(){if(trip&&trip.pending==='map')saveRun();trip=null;panel.style.display='none';mode='home';saria=false;sheep=false;names=fists}
 function expedition(){
  acts=[]
- if(typeof resumeRun==='function'&&resumeRun())return
+ if(resumeRun())return
  screenPage('选择调查分队',action('<b>01　先遣调查分队</b><br>免费招募一位主战　 /　希望 6　 /　行动力 8<small>轻装进入树海。战后保留伤势，普通治疗不能救援重伤成员。</small>',()=>chooseRun(),'yes','pick'),action('返回主页',homeRun)+action('调查记录',()=>historyRun()))
 }
 function chooseRun(i=-1){
  screenPage('先遣调查分队 · 初始招募','<div class="cards">'+roster.map((n,j)=>action('<b>0'+(j+1)+'　'+n+'</b><br>'+['近卫 · 标记连击','术师 · 范围爆发','重装 · 护服治疗'][j]+'<small>生命 '+[1550,850,2200][j]+'　'+[fists,fireSkills,guardNames][j].join(' / ')+'</small>',()=>chooseRun(j),true,i===j?'pick':'')).join('')+'</div><aside>首战单人出击，招募搭档后可以换人与支援。第三技能由每位干员各自精二解锁。</aside>',action('返回',expedition)+action('确认出发 · 免费',()=>newRun(i),i>=0,'pick'))
 }
 function newRun(i){
- trip={id:Date.now(),start:i,party:[i],hp:[0,0,0],rank:[0,0,0],skills:Array.from({length:3},()=>[0,0,0]),bind:Array(8).fill(-2),xp:0,hope:6,money:0,ap:8,path:[0],done:[0],at:0,items:[],log:[],fights:[],tickets:[],training:0,stores:{},events:{},spent:0}
+ trip={elapsed:0,id:Date.now(),start:i,party:[i],hp:[0,0,0],rank:[0,0,0],skills:Array.from({length:3},()=>[0,0,0]),bind:Array(8).fill(-2),xp:0,hope:6,money:0,ap:8,path:[0],done:[0],at:0,items:[],log:[],fights:[],tickets:[],training:0,stores:{},events:{},spent:0}
  trip.hp[i]=maxRun(i);goMap()
 }
 const maxRun=i=>Math.round([1550,850,2200][i]*(trip.items.includes(4)?1.1:1))
@@ -56,5 +57,5 @@ function launchRun(){
  start();plan=prev;speed=1;regen=0;owned=[];relay.points=3
  squad.forEach((u,j)=>{u.h=t.hp[j];u.max=maxRun(j)})
  p.h=t.hp[i];p.max=maxRun(i);t.entry=t.hp.slice()
- if(typeof setupNode==='function')setupNode()
+ setupNode()
 }

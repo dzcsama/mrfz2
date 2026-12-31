@@ -3,9 +3,14 @@ const relicDesc=['','攻击 +6%','攻速 +8%','自然回复 +0.2 技力/秒','�
 function hasRun(n){return !!trip?.items.includes(n)}
 function rollRun(rare,count=3){
  let t=trip,alive=t.party.filter(i=>t.hp[i]),res=[]
- let bag=shuffleRun(relicNames.map((_,i)=>i).slice(1)).filter(i=>!hasRun(i)&&(![7,13].includes(i)||alive.length>1)&&(i!==14||alive.some(j=>t.rank[j]===2))&&(i!==18||bondList().trim())&&(i!==6||t.at!==14&&Object.keys(payRun).some(k=>!t.done.includes(+k)&&t.ap>0))&&(i!==9||alive.some(j=>j!==2))&&(i!==3||alive.some(j=>j!==0)))
+ let bag=shuffleRun(relicNames.map((_,i)=>i).slice(1)).filter(i=>!hasRun(i)&&(![7,13].includes(i)||alive.length>1)&&(i!==14||alive.some(j=>t.rank[j]===2))&&(i!==18||bondList().trim())&&(i!==6||futureBattle())&&(i!==9||alive.some(j=>j!==2))&&(i!==3||alive.some(j=>j!==0)))
  while(res.length<count&&bag.length){
- let k=bag.findIndex(i=>(i>=13)===(res.length<rare))
+ let k=-1
+ if(t.pending==='reward'&&t.fights.length===2&&res.length>=rare){
+ let wanted=res.length===rare?[1,2,11]:[4,5,6,12]
+ k=bag.findIndex(i=>wanted.includes(i))
+ }
+ if(k<0)k=bag.findIndex(i=>(i>=13)===(res.length<rare))
  res.push(...bag.splice(Math.max(0,k),1))
  }
  return res
@@ -86,7 +91,7 @@ function talentRun(){
  if(saria)shieldRun(weakestRun()??slot,.08,6)
 }
 function supportRun(c){
- let s=stageRun;s.support++;talentRun()
+ let s=stageRun;s.support++;if(saria)talentRun()
  if(hasRun(13)&&!(s.clap>time)){s.clap=time+5;relicHit(c.e,2.2,s.previous??slot)}
 }
 function dodgeRun(c){
@@ -97,4 +102,15 @@ function dodgeRun(c){
  if(!(s.balance>time)&&(c.e.elite||c.e.i===2)){
  s.balance=time+3;let e=c.e;e.balance=(e.balance||0)+8;if(e.balance>=100){e.broken=time+4;e.balance=0}
  }
+}
+function futureBattle(){
+ const seen=new Set([trip.at]),todo=[[trip.at,trip.ap]]
+ for(let [i,left] of todo){
+ if(i===14||left<=0)continue
+ for(let n of neighbors(i))if(!seen.has(n)){
+ if(payRun[n]&&!trip.done.includes(n))return true
+ seen.add(n);todo.push([n,left-1+(n===6&&!trip.done.includes(6)?2:0)])
+ }
+ }
+ return false
 }
