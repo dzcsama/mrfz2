@@ -28,13 +28,13 @@ function run(clear=false){
  ok(mode==='win','timeout '+trip.at+' '+time+' '+kills)
  finishFight()
 }
-run();ok(trip.hope===8&&trip.first,'first')
+run();ok(trip.hope===8&&trip.invite.groups[0]==='首战','first')
 function tap(n){let b=[...panel.querySelectorAll('button')].find(b=>b.textContent.includes(n)&&!b.disabled);ok(b,n+' '+panel.innerText);b.click()}
-tap('艾雅法拉');tap('队伍与招募');tap('精1 ·');tap('返回')
+tap('艾雅法拉');ok(trip.hope===2&&trip.rank[1]===1,'rank')
 for(let i of [3,7,11,13]){
- visitRun(i);run(true);tap('队伍与招募')
- if(i===3){tap('精2 ·');tap('协战招募券');panel.querySelector('button:not(:disabled)').click()}
- tap('返回');panel.querySelector('.cards button').click()
+ visitRun(i);run(true);tap('队伍整编')
+ ok(!panel.innerText.includes('稍后招募'),'no stockpile')
+ tap('返回');panel.querySelector('.cards button').click();tap('放弃本次');tap('确认放弃');ok(!trip.invite,'spent')
 }
 visitRun(14);tap('战术训练');visitRun(15);run(true)
 ok(readRun(recordsKey)[0].fights.length===6,'record')
@@ -44,7 +44,7 @@ for(let i of [1,5,9,16,7,11,13,3,15]){
 for(let i of [2,8,10])for(let j=0;j<3;j++){
  newRun(1);trip.events[i]={j,item:1};visitRun(i);tap('离开并结束')
 }
-newRun(0);trip.money=60;visitRun(4);tap('协战券');tap('继续探索');visitRun(12);tap('专精券')
+newRun(0);trip.money=60;visitRun(4);tap('继续探索');visitRun(12);tap('专精券')
 newRun(2);visitRun(1);p.h=0;step(.04);finishFight();ok(!trip,'loss')
 return 'ok'
 }"""))

@@ -37,9 +37,9 @@ rows.push([i,id,mode,Math.round(time),kills,p.h,raid?.phase,boss?.h])
 if(mode!=='win'||id===15)break
 finishFight()
 let tap=n=>[...panel.querySelectorAll('button')].find(b=>b.textContent.includes(n)&&!b.disabled).click()
-if(id===1){tap(roster[(i+1)%3]);t.rank[i]=1;t.hope-=2}
-if(id===3){t.rank[i]=2;t.hope-=3;gainRun(1)}
-if(id===9){gainRun(2);t.party.forEach(j=>{if(t.hp[j])healRun(j,.3)})}
+if(id===1){tap(roster[(i+1)%3])}
+if(id===3){t.invite.groups=[[0,2,1][i]];tap('招募 ·');tap(roster[i]+' · 精二');gainRun(1);goMap()}
+if(id===9){gainRun(2);t.invite=null;goMap();t.party.forEach(j=>{if(t.hp[j])healRun(j,.3)})}
 }
 }
 return rows}"""))

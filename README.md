@@ -1,8 +1,10 @@
-# 黑流树海 · v0.30 第一层完整流程试玩
+# 黑流树海 · v0.31 第一层完整流程试玩
+
+> v0.31 采用[节点即时招募](docs/recruitment.md)。主战入队即精一，精二须在对应招募机会中花 3 希望。旧版自由进阶、留券与等级送招募券规则已停用。
 
 下载 [黑流树海.html](黑流树海.html)，从「开始探索」进入潮痕林缘。主页角色切换与自由编队用于演练。首发免费，战后生命继承，每位干员各自精二解锁三技能。详细操作、已知差异与验证方法见[分批验收说明](docs/acceptance.md)。
 
-在仓库根目录执行 `python3 game/build.py` 生成单文件，依赖 Pillow。同步后的战斗引擎与美术音频数据为 game/engine.html 和 game/assets.json，第一层功能按 game/floor*.js 顺序合入。执行 `python3 tests/build_review.py` 在仓库上级目录生成独立验收版。旧源码与 legacy_build.py 保留用于历史对照，旧脚本输出 legacy.html，不更新 v0.30。
+在仓库根目录执行 `python3 game/build.py` 生成单文件，依赖 Pillow。同步后的战斗引擎与美术音频数据为 game/engine.html 和 game/assets.json，第一层功能按 game/floor*.js 顺序合入。执行 `python3 tests/build_review.py` 在仓库上级目录生成独立验收版。旧源码与 legacy_build.py 保留用于历史对照，旧脚本输出 legacy.html，不更新 v0.31。
 
 ## 旧版记录（v0.20.1）
 

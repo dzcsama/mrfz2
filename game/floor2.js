@@ -5,6 +5,7 @@ const spots=[[5,17],[16,17],[30,5],[30,17],[30,29],[45,5],[45,13],[45,22],[45,31
 const objectives=['','单人生存 30 秒','不期而遇','温室歼灭 18 敌','行商','紧急 · 生存 40 秒','恢复 2 行动力并揭示周边','击败坚岩冠兽','不期而遇','温室生存 35 秒','不期而遇','紧急 · 击败聆风猎手','行商','歼灭 30 敌','最终整备 · 无法折返','击破本体、猎犬与三具化身','坚持 35 秒']
 const payRun={1:[4,5],3:[6,5],5:[9,8],7:[7,6,1],9:[6,5],11:[10,9,1],13:[7,6]}
 function goMap(){
+ if(trip.invite)return recruitRun()
  let t=trip
  t.pending='map';saveRun()
  if(!t.ap&&t.at!==14)return pursuit()
@@ -18,9 +19,12 @@ function previewRun(i){
  let t=trip,a=t.ap-(i===15?0:1),d=0,k=i
  while(k<14){k=links[k][0];d++}
  let r=payRun[i]
- screenPage(nodeNames[i],'<aside>'+objectives[i]+'<br>行动力 '+t.ap+' → '+a+'　距前哨 '+d+' 步'+(a<d?'　<b>注意追猎风险</b>':'')+'<br>'+(t.done.includes(i)?'已访问 · 不重复发放奖励':r?'经验 +'+r[0]+'　源石锭 +'+r[1]:'')+'</aside>',action('返回',goMap)+action('确认前往',()=>visitRun(i),'yes','pick'))
+ let stock=t.stores[i]?.groups?.filter(g=>!t.stores[i].sold.includes('group'+g)&&candidates(g).length).map(inviteTitle).join(' / ')
+
+ screenPage(nodeNames[i],'<aside>'+objectives[i]+(stock?' · '+stock:'')+'<br>行动力 '+t.ap+' → '+a+'　距前哨 '+d+' 步'+(a<d?'　<b>注意追猎风险</b>':'')+'<br>'+(t.done.includes(i)?'已访问 · 不重复发放奖励':r?'经验 +'+r[0]+'　源石锭 +'+r[1]:'')+'</aside>',action('返回',goMap)+action('确认前往',()=>visitRun(i),'yes','pick'))
 }
 function visitRun(i){
+ if(trip.invite)return recruitRun()
  let t=trip
  t.at=i;t.path.push(i);t.log.push('▸ '+nodeNames[i]);if(i!==15)t.ap--
  if(t.done.includes(i)&&![4,12].includes(i))return goMap()

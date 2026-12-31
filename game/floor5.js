@@ -49,7 +49,7 @@ function bossPhase(){
  if(r.rage===3)mode='win'
  }
 }
-const saveKey='forest30',recordsKey=saveKey+'.records'
+const saveKey='forest31',recordsKey='forest30.records'
 let memoryRun={},saveWarning=false,clockRun=performance.now()
 setInterval(()=>{
  let now=performance.now()
