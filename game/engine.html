@@ -194,7 +194,7 @@ function flameStep(dt){
  const targets=priority(E).filter(e=>e.h>0&&dist(e)<(volcano>time?510:356)+e.r)
  if(!relay.pose&&!relay.dash&&cd<=0&&targets.length&&!(raid?.stun>time)){
   let row=0
-  if(charge[0]>=12){chant=time+7;uses++;charge[0]=0;row=1}
+  if(charge[0]>=12){chant=time+(master(1,0)?8:7);uses++;charge[0]=0;row=1}
   else if(charge[1]>=2){charge[1]-=2;row=2}
   const hot=volcano>time
   if(row){
@@ -202,16 +202,16 @@ function flameStep(dt){
    if(row===3)sound('eruption',.39)
   }
   p.face=targets[0].x>p.x?1:-1
-  cd=(hot?.28:.79)/speed/(chant>time?1.6:1)/(raid?.slow>time?.62:1)
+  cd=(hot?.28:.79)/speed/(chant>time?(master(1,0)>2?1.75:1.6):1)/(raid?.slow>time?.62:1)
   const duration=Math.min(cd,.46),pose=row|| (hot?3:0)
   p.action={row:pose,start:relay.motion,end:relay.motion+duration,duration,launch:relay.motion+duration*7/16,
-    targets:hot?[targets[0],...targets.slice(1).map(e=>[R(),e]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(pair=>pair[1])]:targets.slice(0,1),hot,blast:row===2}
+    targets:hot?[targets[0],...targets.slice(1).map(e=>[R(),e]).sort((a,b)=>a[0]-b[0]).slice(0,[5,6,6,7][master(1,2)]).map(pair=>pair[1])]:targets.slice(0,1),hot,blast:row===2}
  }
  const m=p.action
  if(m&&!m.sent&&relay.motion>=m.launch){
   m.sent=true;if(m.row===1||m.row===2)team.stats[1].casts++;if(!m.blast)volley()
   const [ox,oy]=staffTips[m.row][7]
-  const power=2.32*(chant>time&&uses>1?1.6:1)*(m.hot?1.85:1)
+  const power=2.32*(chant>time?(uses>1?1.6:master(1,0)>=2?1.2:1):1)*(m.hot?1.85:1)
   m.targets.forEach((e,i)=>shots.push({e,x:p.x+ox*p.face,y:p.y*tilt+oy,start:time,d:.17+dist(e)/1900,hot:m.hot,blast:m.blast&&!i,k:power,arc:m.hot?90+16*(i%3):26}))
   castSound(m.row,true)
  }
@@ -230,8 +230,8 @@ function resolveShots(){
   if(e.h<=0&&!b.blast)continue
   const before=kills
   if(b.blast){
-   for(const q of E)if(Math.hypot(q.x-e.x,q.y-e.y)<=144){
-    hit(q,b.k*(q===e?3.7:1.85),true);q.mark=time+6
+   for(const q of E)if(Math.hypot(q.x-e.x,q.y-e.y)<=(master(1,1)?160:144)){
+    hit(q,b.k*(q===e?3.7:master(1,1)>2?2.2:1.85),true);q.mark=time+(master(1,1)>=2?8:6)
    }
    hitCue=2
   }else{
@@ -284,11 +284,11 @@ function guardStart(){
 }
 function inField(e){
  const f=guard.field
- return f&&time<f.end&&Math.hypot(e.x-f.x,e.y-f.y)<=190
+ return f&&time<f.end&&Math.hypot(e.x-f.x,e.y-f.y)<=(master(2,2)?215:190)
 }
 function calcify(){
  if(!saria||mode!=='run'||guard.sp<24||raid?.stun>time)return
- team.stats[2].casts++;guard.sp=0;guard.field={x:p.x,y:p.y,end:time+8,tick:time+1}
+ team.stats[2].casts++;guard.sp=0;guard.field={x:p.x,y:p.y,end:time+(master(2,2)>=2?9:8),tick:time+1}
  uses++;saySkill(2);sound('seal',.25);announce('钙质化  ·  法术易伤 +30%')
 }
 function recover(r,i){
@@ -310,16 +310,16 @@ function advanceGait(foot,dt){
 function guardStep(dt,e){
  advanceGait(guard.gait,dt)
  const a=guard,f=a.field,k=dt*(1+regen)
- a.stack=Math.min(5,Math.floor(relay.stack/5))
- a.aid=Math.min(10,a.aid+dt*(1+regen*.2));a.med=Math.min(8,a.med+dt*(1+regen*.2))
+ a.stack=Math.min(5,Math.floor(relay.stack/5)+(trip?.rank[2]?1:0))
+ a.aid=Math.min(master(2,0)>=2?15:10,a.aid+dt*(1+regen*.2));a.med=Math.min(8,a.med+dt*(1+regen*.2))
  if(f){
   if(time>=f.tick){if(Math.hypot(p.x-f.x,p.y-f.y)<=190)recover(.02);f.tick++}
   if(time>=f.end)a.field=null
  }else a.sp=Math.min(24,a.sp+k)
  if(p.h<=0||raid?.stun>time){a.strike=null;return}
- if(p.h<p.max/2&&a.aid>=5&&time>=a.next){
-  a.aid-=5;a.next=time+2;recover(.075,0)
- }else if(p.h<p.max&&a.med>=8&&time>=a.next-1.5){a.med=0;recover(.04,1)}
+ if(p.h<p.max*(master(2,0)>2?.6:.5)&&a.aid>=5&&time>=a.next){
+  a.aid-=5;a.next=time+2;recover(master(2,0)?.085:.075,0)
+ }else if(p.h<p.max&&a.med>=(master(2,1)>=2?7:8)&&time>=a.next-1.5){a.med=0;recover(master(2,1)?.05:.04,1);if(master(2,1)>2)extraHeal()}
  if(relay.pose||relay.dash)return
  if(!a.strike||cd<=0){
   a.strike=null
@@ -1188,7 +1188,7 @@ function swapTo(i){
  let u=squad[i];charge=u.charge;uses=u.uses;turn=u.turn;cd=Math.max(0,u.ready-time);atk=sheep?1.14:1
  Object.assign(p,{h:u.h,max:u.max,action:null,awakenedAt:u.awake})
  guard.strike=null;guard.gait.x=p.x;guard.gait.y=p.y
- relay.swap=time+2;relay.link=0;relay.entry=true;inv=.1;allyEntry()
+ relay.swap=time+2;relay.link=0;relay.entry=true;inv=.1;allyEntry();if(trip)entryRun(true)
 }
 function warning(){return raid?raid.cast:relay.cast}
 function remain(c){return c.start+c.duration-time}
@@ -1205,12 +1205,12 @@ function relayInput(key){
  if(stunned()&&['r','dodge'].includes(key))return
  if(key==='r'){if(trip&&trip.rank[slot]<2)return hint('精二解锁三技能')
   if(saria)return calcify()
-  if(uses>=5&&!sheep)return hint('我无 · 自动循环')
+  if(uses>=awakeRun()&&!sheep)return hint('我无 · 自动循环')
   if(charge[2]<(sheep?19:8))return hint('技力不足')
   let e=inReach(sheep?510:232)
   if(!e)return hint('目标不在范围内')
   if(raid?.stun>time||r.dash||r.pose)return hint('动作中')
-  if(sheep){team.stats[1].casts++;volcano=time+4.5;charge[2]=0;saySkill(2);sound('eruption',.39);fx(p,'火山',gold);cd=0}
+  if(sheep){team.stats[1].casts++;volcano=time+[4.5,4.5,5,5.5][master(1,2)];charge[2]=0;saySkill(2);sound('eruption',.39);fx(p,'火山',gold);cd=0}
   else if(!p.action||p.action.beat)beginAttack(e,true)
   else r.ultimate=time+.45
   return
@@ -1226,7 +1226,7 @@ function relayInput(key){
   sound('wind',.23,1.42)
   if(valid){c.dodgeAt=time;c.leftByDash=false}
   if(valid&&left<=.20001){
-   c.evaded=true;evadeWindow(false);squad[slot].buff=time+4
+   c.evaded=true;if(trip)dodgeRun(c);evadeWindow(false);squad[slot].buff=time+4
    if(saria&&!guard.field)guard.sp=Math.min(24,guard.sp+1)
    else if(!saria)charge[2]=Math.min(sheep?19:8,charge[2]+1)
    if(r.points<3&&time>=r.refund){r.points++;r.refund=time+5}
@@ -1268,7 +1268,7 @@ function impact(c){
  l.done=true
  const {x,y,a,i}=l,r=relay
  if(i!==slot)return
- if(i!==1)battery(true);team.stats[i].casts++;l.impact=time;r.pose=l;r.burst=l
+ if(trip)supportRun(c);if(i!==1)battery(true);team.stats[i].casts++;l.impact=time;r.pose=l;r.burst=l
  saySkill(7,false,i)
  l.source=c.e
  if(i===1){
@@ -1879,7 +1879,7 @@ function drawAim(){
  const e=relay.focus
  if(!e||!E.includes(e)||e.h<=0)return
  const [x,y]=aimCenter(e),radius=e.i===2?51:26
- const range=saria?(guard.combo===2?135:110):sheep?(volcano>time?510:356):uses>=5?232:174
+ const range=saria?(guard.combo===2?135:110):sheep?(volcano>time?510:356):uses>=awakeRun()?232:174
  const near=dist(e)<range+e.r
  g.save();g.translate(x,y)
  for(let i=0;i<4;i++){
@@ -1979,7 +1979,7 @@ function bonded(j){return team.counts[j]>=(j===5?1:2)}
 function unit(i){return i===slot?p:squad[i]}
 function protectedByShark(i){return team.map[1]===i&&team.lock>time}
 function stunned(){return team.map[1]===slot&&team.lock>0&&time>=team.lock&&time<team.lock+1.5}
-function grant(i,f,j){
+function grant(i,f,j){if(trip&&trip.rank[i]<2)return;
  const max=[8,19,24][i],v=i===2?guard.sp:(i===slot?charge:squad[i].charge)[2],add=Math.min(max-v,max*f)
  if(i===2)guard.sp+=add
  else (i===slot?charge:squad[i].charge)[2]+=add
@@ -2452,7 +2452,7 @@ function compassSkill(j,x,y,r){
  const value=saria?[guard.aid,guard.med,guard.sp][j]:charge[j]
  const max=(saria?[10,8,24]:sheep?[12,6,19]:[9,20,8])[j]
  const active=saria&&main?guard.field?.end:sheep?[chant,0,volcano][j]:0
- const auto=main&&!saria&&!sheep&&uses>=5,ready=main&&!auto&&value>=max
+ const auto=main&&!saria&&!sheep&&uses>=awakeRun(),ready=main&&!auto&&value>=max
  const k=main?gold:ice
  enamelButton(x,y,r)
  ring(x,y,r,'#b9a77e',2)
@@ -2475,7 +2475,7 @@ function compassTeam(state,raised){
  const y=H-(raised?223:83),x=raised?54:65,l=x+54
  portrait(x,y,raised?34:39,slot,'#e5c282')
  text(roster[slot],l,y-24,21,white,'left',true)
- const info=saria?'护服 '+guard.stack:sheep?volcano>time?'火山':chant>time?'咏唱':'术师':uses>=5?'觉醒':'我无 '+uses+'/5'
+ const info=trip&&trip.rank[slot]<2?'三技能 · 精二解锁':saria?'护服 '+guard.stack:sheep?volcano>time?'火山':chant>time?'咏唱':'术师':uses>=awakeRun()?'觉醒':'我无 '+uses+'/'+awakeRun()
  text(info,l+152,y-23,14,m,'right')
  bar(l,y,152,9,Math.max(0,p.h)/p.max,p.h<p.max*.3?'#ff755f':m)
  text(Math.max(0,p.h)+' / '+p.max,l,y+30,16,white,'left')
@@ -2483,7 +2483,7 @@ function compassTeam(state,raised){
  if(squad[slot].buff>time)text('强化 '+seconds(squad[slot].buff-time),l,y-51,14,gold,'left')
  owned.forEach((i,j)=>relic(i,18+j*35,y-84,31))
  // The larger, gold-rimmed portrait always represents the next support.
- const reserves=[0,1,2].filter(i=>i!==slot).sort((a,b)=>(b===pick)-(a===pick))
+ const reserves=[0,1,2].filter(i=>i!==slot&&(!trip||trip.party.includes(i))).sort((a,b)=>(b===pick)-(a===pick))
  const left=W-(raised?193:210)
  reserves.forEach((i,j)=>{
   const z=left+98*j,size=j?25:33,hp=Math.max(0,squad[i].h/squad[i].max)
@@ -2671,7 +2671,7 @@ function hit(e,k,skill,j=-1){
  if(e.h<=0)return
  const owner=j>=0?team.map[j]:relay.projectile?1:slot,stats=team.stats[j>=0?3+j:owner]
  const power=j>=0?1:atk*(bonded(1)?1.06:1)*(protectedByShark(owner)?1.3:1)
- let n=Math.round(baseAttack*k*power*(skill&&bonded(4)?1.1:1)*(e.elite&&warning()?.e===e&&!warning().lock ? .6 : 1)*(e.broken>time?1.25:1)*((j>=0?[4,6].includes(j):owner===1)&&inField(e)?1.3:1)*(e.mark>time?(owner===1?1.25:1.65):1))
+ let n=Math.round(baseAttack*k*power*(skill&&bonded(4)?1.1:1)*(e.elite&&warning()?.e===e&&!warning().lock ? .6 : 1)*(e.broken>time?1.25:1)*((j>=0?[4,6].includes(j):owner===1)&&inField(e)?(master(2,2)>2?1.35:1.3):1)*(e.mark>time?(owner===1?1.25:1.65):1))
  stats.damage+=Math.min(e.h,n);e.h-=n;e.flash=time+.1;fx(e,n,skill?gold:white);if(e.h<=0){kills++;stats.kills++
  if(skill&&owner===0){
   const values=slot===0?charge:squad[0].charge
@@ -2697,8 +2697,8 @@ const motions=[
  {name:'我无',desc:'消耗 8 点技力，对目标及其周围敌人造成 380% 攻击力的伤害',extra:'第 5 次施放后觉醒，普攻变为二连击，后续「我无」伤害倍率升至 760%',duration:.61,beats:[9]},
  {name:'觉醒普攻',desc:'觉醒后攻击距离增加约 33%，每次连打两拳，每拳造成 100% 攻击力的伤害',extra:'每拳独立判定标记，两拳合计为各技能回复 2 点技力',duration:.43,beats:[4,9]}]
 function beginAttack(target,manual=false){
- const awake=uses>=5,amount=awake?2:1
- const skill=manual?2:[2,1,0].map(n=>(n+turn)%3).find(n=>(n!==2||awake)&&charge[n]+amount>=[9,10,8][n])
+ const awake=uses>=awakeRun(),amount=awake?2:1
+ const skill=manual?2:[2,1,0].map(n=>(n+turn)%3).find(n=>(n!==2||awake)&&charge[n]+amount>=[master(0,0)>=2?8:9,10,8][n])
  const row=skill==null?(awake?4:0):skill+1
  const tempo=speed*(raid?.slow>time?.62:1)
  const duration=Math.min(motions[row].duration,.74/tempo)
@@ -2715,17 +2715,17 @@ function strike(m){
  if(i==null||i===0)F.push({x:p.x,y:p.y,a,t:0,r:dist(e),f:white,hand:m.row===4?1:0})
 
  for(let j=0;j<(awake?2:1);j++){
-  if(squad[0].buff>time){squad[0].buff=0;e.mark=time+2.5}else if(R()<.23)e.mark=time+2.5
+  if(squad[0].buff>time){squad[0].buff=0;e.mark=time+2.5}else if(R()<(trip?.rank[0]? .32 : .23))e.mark=Math.max(e.mark,time+(trip?.rank[0]?3.5:2.5))
   hit(e,1);charge=charge.map((v,i)=>Math.min([9,20,8][i],v+1))}
  if(i==null)return
  turn=i
- charge[i]-=[9,10,8][i];shake=Math.max(shake,[.09,.04,.13][i]);fx(p,names[i],gold,i===1?280:0)
+ charge[i]-=[master(0,0)>=2?8:9,10,8][i];shake=Math.max(shake,[.09,.04,.13][i]);fx(p,names[i],gold,i===1?280:0)
  if(i===0){
   let q=inReach(260)||e
   m.target=q;p.face=q.x>p.x?1:-1
-  fx(q,'',white,82);hit(q,12,true)}
- if(i===1)priority(E).filter(q=>dist(q)<280).slice(0,4).forEach(q=>{hit(q,4.5,true);if(q.mark>time){if(q.i!==2){q.lift=Math.max(q.lift||0,time+.55);team.stats[0].control++};hit(q,6.5,true)}})
- if(i===2){if(++uses===5){p.awakenedAt=time;announce('我无  ·  二连击觉醒');sound('seal',.34)}fx(e,'',gold,168);E.filter(q=>Math.hypot(q.x-e.x,q.y-e.y)<168).forEach(q=>hit(q,awake?7.6:3.8,true))}
+  fx(q,'',white,82);hit(q,master(0,0)>2&&(q.elite||q.i===2)?16:master(0,0)?13.5:12,true)}
+ if(i===1)priority(E).filter(q=>dist(q)<(master(0,1)>2?315:280)).slice(0,[4,5,5,6][master(0,1)]).forEach(q=>{hit(q,4.5,true);if(q.mark>time||relay.sweep>time){if(q.i!==2){q.lift=Math.max(q.lift||0,time+.55);team.stats[0].control++};hit(q,master(0,1)>=2?7.5:6.5,true)}});if(i===1)relay.sweep=0
+ if(i===2){if(++uses===awakeRun()){p.awakenedAt=time;announce('我无  ·  二连击觉醒');sound('seal',.34)}fx(e,'',gold,168);E.filter(q=>Math.hypot(q.x-e.x,q.y-e.y)<(master(0,2)>=2?190:168)).forEach(q=>hit(q,awake?7.6:3.8,true))}
 }
 function advanceAttack(){
  const m=p.action
@@ -2779,7 +2779,7 @@ if(d>e.r+23){e.x+=v*Math.cos(a);e.y+=v*Math.sin(a)}else if(time>=relay.contact){
 if(!raid||trip)E.forEach(onBank)
 E.sort((a,b)=>dist(a)-dist(b));if(relay.pointer)pointAim(relay.pointer.x,relay.pointer.y)
 if(relay.focus&&(!E.includes(relay.focus)||relay.focus.h<=0))relay.focus=null
-let awake=uses>=5,e=inReach(saria?((guard.strike&&!guard.strike.done?guard.strike.j:guard.combo)===2?135:110):awake?232:174)||E[0]
+let awake=uses>=awakeRun(),e=inReach(saria?((guard.strike&&!guard.strike.done?guard.strike.j:guard.combo)===2?135:110):awake?232:174)||E[0]
 if(stunned()){p.action=null;guard.strike=null}else if(saria)guardStep(dt,e);else if(sheep)flameStep(dt);else{
 advanceAttack()
 if(relay.ultimate>time&&inReach(232)&&charge[2]>=8&&(!p.action||p.action.beat)){relay.ultimate=0;beginAttack(inReach(232),true)}
@@ -2943,8 +2943,8 @@ if(sheep){
 }
 let row=p.walk?[8,1,2,3,9][Math.round(Math.abs(Math.atan2(p.dx,p.dy*tilt))/pi*4)]:0
 let frame=Math.floor(time*(p.walk?14:7))
-if(uses>=5)sunSeal(time,time-p.awakenedAt)
-glow(0,-57*operatorScale,94*operatorScale,uses>=5?'#ffb13499':'#ffcb5555')
+if(uses>=awakeRun())sunSeal(time,time-p.awakenedAt)
+glow(0,-57*operatorScale,94*operatorScale,uses>=awakeRun()?'#ffb13499':'#ffcb5555')
 const m=g.getTransform()
 g.setTransform(.5,0,0,.5,Math.round(m.e),Math.round(m.f))
 if(p.action)drawAttack(p.action.row,(time-p.action.start)*16/p.action.duration,p.face)
@@ -3132,7 +3132,7 @@ g.save();g.translate(cameraX,cameraY)
 let props=raid&&!trip?terrain():[]
 box(-cameraX,-cameraY,W,H,raid?'#04131e33':'#09223142')
 g.save();g.scale(1,tilt)
-if(saria||guard.field)guardFloor();let r=saria?110:sheep?(volcano>time?510:356):uses>=5?232:174
+if(saria||guard.field)guardFloor();let r=saria?110:sheep?(volcano>time?510:356):uses>=awakeRun()?232:174
 glow(p.x,p.y,r,'#ffc14d25');dot(p.x,p.y,r,'#ffdf834f',1)
 for(let n=0;n<8;n++)dot(p.x,p.y,r,gold,2,n*pi/4+time*.35,n*pi/4+.08+time*.35)
 raidFloor()
