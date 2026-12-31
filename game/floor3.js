@@ -57,8 +57,7 @@ function recruitRun(j){
 }
 function finishFight(){
  let t=trip,i=t.fight,win=mode==='win'
- t.party.forEach(k=>t.hp[k]=Math.max(0,unit(k).h))
- t.fights.push({i,win,time,kills,stats:team.stats,entry:t.entry,hp:t.hp.slice(),detail:raid?'阶段 '+(raid.phase+1)+' · 击破化身 '+raid.rage:goalRun(),support:stageRun.support||0,dodge:stageRun.dodge||0})
+ recordRun(win)
  if(!win||i===15)return resultRun(win?'调查完成':'调查失败')
  if(i===16){t.ap=1;return visitRun(14)}
  t.done.push(i)
