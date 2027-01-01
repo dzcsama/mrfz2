@@ -1,0 +1,46 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>潮痕林缘 · 美术对照</title>
+<style>
+*{box-sizing:border-box}body{display:grid;place-content:center;margin:0;background:#060e13;color:#f2f2e6;min-height:100dvh;font:16px system-ui}main{width:min(100vw,158dvh);aspect-ratio:16/9;container-type:inline-size;position:relative;isolation:isolate;background:#0c222a}img,main:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2}main:before{content:"";background:linear-gradient(#031016f5,#02131a44 30%,#02131a44 68%,#041018fa);z-index:-1}
+nav,header,footer,section{display:flex;align-items:center;gap:2cqw}nav{justify-content:center;gap:1vw;height:9vh}button{cursor:pointer;color:inherit;background:#12232d;border:1px solid #455962;padding:.55em 1em;font:inherit}button:hover,button.on{color:#ffdd98;border-color:#e6c690;background:#303230}nav button{font-size:min(1.35vw,2.7vh)}
+header,footer,section{padding:0 4%;position:absolute;width:100%;font-size:1.35cqw}header{top:5%}strong{font: bold 2.6cqw serif}small{font-size:1.1cqw;color:#d5be90;letter-spacing:.12em}em{margin-left:auto;font-style:normal}footer{bottom:4%}section{bottom:14%;font-size:1.55cqw}section b{color:#ffe0a6}svg{position:absolute;top:14%;left:3%;width:94%;overflow:visible}text{fill:#eee;font:18px serif;text-anchor:middle;paint-order:stroke;stroke:#06151b;stroke-width:5px;stroke-linejoin:round}g.pick{cursor:pointer}g.pick:hover{filter:drop-shadow(0 0 9px gold)}g.pick text{fill:#ffde9a;font-weight:bold}hr{height:1px;border:0;background:#b6cecf55;position:absolute;bottom:11%;width:92%;left:4%}
+</style>
+<nav></nav><main><img alt=""><header><small>第 一 层</small><strong>潮痕林缘</strong><em id="ap"></em>希望　6　　源石锭　0</header><svg viewBox="0 0 1500 525"></svg><section></section><hr><footer>艾雅法拉　精一　850 / 850 <em>队伍整编　　 收藏品 0　　 暂离　　 撤离</em></footer></main>
+<script>
+const nodeNames='出发 潮线初现 潮间遗物 四角来客 浅滩货摊 赤潮倒灌 羽瞰点 岩下回声 林间求援 逆向生长 废弃营地 寄生花期 林缘行商 清场时分 根冠前哨 卡德霍 追猎'.split(' ')
+const links=[[1],[2,3,4],[5],[6,7],[7,8],[9],[9,10],[10,11],[11],[12],[13],[13],[14],[14],[15],[]]
+const spots=[[5,17],[16,17],[30,5],[30,17],[30,29],[45,5],[45,13],[45,22],[45,31],[60,5],[60,16],[60,28],[73,8],[73,24],[85,16],[96,16]]
+const objectives=['','单人生存 30 秒','不期而遇','温室歼灭 18 敌','行商','紧急 · 生存 40 秒','恢复 2 行动力并揭示周边','击败坚岩冠兽','不期而遇','温室生存 35 秒','不期而遇','紧急 · 击败聆风猎手','行商','歼灭 30 敌','最终整备 · 无法折返','击破本体、猎犬与三具化身','坚持 35 秒']
+const q=s=>document.querySelector(s)
+const types=['出发','普通作战','不期而遇','行商','紧急作战','羽瞰点','最终整备','首领','未知']
+const ids=[0,1,2,1,3,4,5,1,2,1,2,4,3,1,6,7]
+const colors=['#cae8de','#e1edf6','#ceb4ff','#ffd385','#ff795d','#74ede1','#a3e99e','#ff5659','#78969c']
+let skin=2
+const options=['B 树海棋子','C 黑流彩绘','BC 混合']
+let mode=2,chosen=3
+q('img').src='B-潮汐沙盘.png'
+function render(){
+ const at=mode?1:0,near=links[at],known=near.flatMap(j=>links[j])
+ q('nav').innerHTML=options.map((n,i)=>'<button class="'+(skin===i?'on':'')+'" onclick="skin='+i+';render()">'+n+'</button>').join('')+'　'+['开局','首战后分支','全图校样'].map((n,i)=>'<button class="'+(i===mode?'on':'')+'" onclick="mode='+i+';chosen=mode?3:1;render()">'+n+'</button>').join('')
+ q('#ap').textContent='行动力　'+(8-at)
+ let html='<defs><image id="B" href="../节点美术/B-树海棋子.png" width="300" height="300"/><image id="C" href="../节点美术/C-黑流彩绘.png" width="300" height="300"/><radialGradient id="fade"><stop offset=".78" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient><mask id="edge"><circle cx="50" cy="50" r="50" fill="url(#fade)"/></mask></defs>'
+ links.forEach((arr,i)=>arr.forEach(j=>{
+ const [x,y]=spots[i],[u,v]=spots[j]
+ html+='<path d="M'+x*15+' '+y*15+'L'+u*15+' '+v*15+'" stroke="'+(i===at?'#ffcf78':i<at?'#8ac5b7':'#8daba9')+'" stroke-width="'+(i===at?4:2)+'" '+(i>at?'stroke-dasharray="6 5"':'')+'/>'
+ }))
+ spots.forEach(([x,y],i)=>{
+ const active=near.includes(i),visible=mode===2||active||i<=at||i===15,k=visible||known.includes(i)?ids[i]:8
+ const c=active?'#ffce71':i===at?'#b4fff0':colors[k]
+ html+='<g transform="translate('+x*15+' '+y*15+')" '+(active||mode===2?'class="pick" onclick="chosen='+i+';render()"':'')+'><title>'+types[k]+'</title>'
+ const icon=skin===0||skin===2&&[0,3,6,7].includes(k)?'B':'C'
+ const size=i===15?132:i===chosen?112:k===8?74:94
+ html+='<svg x="'+(-size/2)+'" y="'+(-size/2)+'" width="'+size+'" height="'+size+'" viewBox="0 0 100 100"><g mask="url(#edge)"><use href="#'+icon+'" x="'+(-100*(k%3))+'" y="'+(-100*Math.floor(k/3))+'"/></g></svg>'
+ if(i===chosen||active)html+='<circle r="'+(size/2-1)+'" stroke="#ffda8d" stroke-width="'+(i===chosen?2.5:1)+'" fill="none" opacity="'+(i===chosen?1:.65)+'"/>'
+ if(i===at)html+='<path d="M-9 -59H9L0 -47Z" fill="#b4fff0"/>'
+ if(i<at)html+='<path d="M25 24l5 5 10 -12" stroke="#aeeccd" stroke-width="4" fill="none"/>'
+ html+='<text y="'+(size/2+13)+'" style="fill:'+(active?'#ffdb93':'#dfebe7')+'">'+(visible?nodeNames[i]:k===8?'':types[k])+'</text></g>'
+ })
+ q('svg').innerHTML=html
+ q('section').innerHTML='<small>'+(mode===2?'图标校样':'下一节点')+'</small><b>'+nodeNames[chosen]+'</b>'+types[ids[chosen]]+'　'+objectives[chosen]+'<em>'+(mode===2?'点击节点查看类型':'行动力　'+(8-at)+' → '+(7-at))+'</em>'
+}
+render()
+</script>

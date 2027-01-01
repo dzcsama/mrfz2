@@ -1,0 +1,48 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>黑流树海 · 分队交互预览</title>
+<style>
+body{margin:0;background:#080f14;color:#d0e2e7;display:grid;place-content:center;min-height:100dvh;font:14px system-ui}
+main{position:relative;width:min(100vw,166dvh);aspect-ratio:1672/941;container-type:inline-size}
+img{width:100%;display:block;user-select:none}
+button{cursor:pointer;border:0;color:white;background:transparent;font:inherit}
+main button{position:absolute;font:2cqw serif}
+main button:hover,button:focus-visible{outline:2px solid #fce5a7;background-color:#ffe5a51a}
+main .label{background:#14232c;border:1px solid #85979a}
+.label:hover{background:#254654}
+footer{text-align:center;font-size:min(2vw,3.2dvh,16px);padding:1vh}
+dialog{background:#12212b;color:white;border:1px solid #a49471;text-align:center}dialog::backdrop{background:#030811aa}dialog button{background:#ebdfc6;color:#132329;padding:.6em 2em}
+</style>
+<main><img draggable=false></main><footer aria-live=polite></footer>
+<dialog><p></p><form method=dialog><button>关闭</button></form></dialog>
+<script>
+const files=['04-阅片台并排选队.png','01-先遣调查.png','02-后勤保障.png','03-保密档案.png'],names=['阅片台','先遣调查分队','后勤保障分队','保密档案'],box=document.querySelector('main'),modal=document.querySelector('dialog')
+let page=0
+function note(s){modal.querySelector('p').textContent=s;modal.showModal()}
+function hit(name,x,y,w,h,fn,label=false){
+ const b=document.createElement('button')
+ b.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%'
+ b.ariaLabel=name;b.onclick=fn
+ if(label){b.className='label';b.textContent=name}
+ box.append(b)
+}
+function step(d){show((page+2+d)%3+1)}
+function show(n){
+ page=n
+ const pic=box.querySelector('img')
+ pic.src=files[n];pic.alt=names[n];box.replaceChildren(pic)
+ if(!n){
+ for(let i=1;i<=3;i++)hit(names[i],8+(i-1)*28.4,15,27,65,()=>show(i))
+ hit('查看后勤档案',75,81,25,18,()=>show(2),true)
+ hit('返回主页',0,0,14,9,()=>note('独立预览从阅片台开始，未连接游戏主页。'))
+ }else{
+ hit('‹ 返回选队',0,0,16,9,()=>show(0),true)
+ for(let i=1;i<=3;i++)hit(names[i],70+i*2,2+i*14,13,11,()=>show(i))
+ hit('上一份',38,91,8,9,()=>step(-1))
+ hit('下一份',54,91,8,9,()=>step(1))
+ if(n!==3)hit('确认选择',75,78,25,22,()=>note('已确认「'+names[n]+'」。下一步为初始招募，预览到此结束。'))
+ }
+ hit('调查记录',85,0,15,10,()=>note('预览不读取或写入游戏存档。'))
+ document.querySelector('footer').textContent=n?names[n]+'　·　点击标签或按 ← → 翻页　·　Esc 返回选队':'交互预览　·　点击档案查看详情　·　后勤与保密档案为示例'
+}
+onkeydown=e=>{if(modal.open)return;if('123'.includes(e.key)&&e.key.length===1)show(+e.key);else if(e.key==='Escape')show(0);else if(page&&['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1)}
+show(0)
+</script>
